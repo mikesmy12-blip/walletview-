@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WalletView v3 — U-Pay Marketing Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0f1a;--sf:#131929;--sf2:#1a2235;--sf3:#202c42;--bd:rgba(255,255,255,0.07);--bd2:rgba(255,255,255,0.13);--tx:#e8edf5;--mu:#7a8599;--mu2:#55647a;--ac:#4f8ef7;--ac2:#38d9a9;--ac3:#f7a34f;--ac4:#e05a6b;--ac5:#a78bfa;--ac6:#22d3ee;--fn:'Sora',sans-serif;--mo:'DM Mono',monospace;}
+.light{--bg:#f4f6fb;--sf:#fff;--sf2:#f0f3f9;--sf3:#e8edf6;--bd:rgba(0,0,0,0.07);--bd2:rgba(0,0,0,0.13);--tx:#0f1724;--mu:#6b7a99;--mu2:#9aaac4;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--fn);background:var(--bg);color:var(--tx);min-height:100vh;font-size:14px;line-height:1.6;transition:background .2s,color .2s}
+
+/* LOCK */
+#lock{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center}
+.lc{background:var(--sf);border:1px solid var(--bd2);border-radius:20px;padding:48px 44px;text-align:center;max-width:380px;width:90%}
+.llogo{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--ac),var(--ac5));display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff;margin:0 auto 18px}
+.ltitle{font-size:20px;font-weight:600;margin-bottom:5px}.lsub{font-size:13px;color:var(--mu);margin-bottom:22px}
+.linput{width:100%;background:var(--sf2);border:1px solid var(--bd2);border-radius:10px;padding:12px 16px;font-size:16px;color:var(--tx);font-family:var(--fn);letter-spacing:.3em;text-align:center;margin-bottom:11px}
+.linput:focus{outline:none;border-color:var(--ac)}
+.lbtn{width:100%;background:var(--ac);color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:var(--fn)}
+.lbtn:hover{background:#3a7de8}.lerr{color:var(--ac4);font-size:12px;margin-top:8px;display:none}.lhint{font-size:11px;color:var(--mu2);margin-top:14px}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:13px 26px;border-bottom:1px solid var(--bd);background:var(--sf);position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px}
+.lm{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--ac),var(--ac5));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+.lt{font-size:14px;font-weight:600}.ls{font-size:11px;color:var(--mu)}
+.hr{display:flex;gap:7px;align-items:center}
+.badge{background:rgba(79,142,247,.12);color:var(--ac);border:1px solid rgba(79,142,247,.25);border-radius:20px;font-size:11px;font-weight:500;padding:3px 10px;font-family:var(--mo);display:none}
+.ib{background:var(--sf2);border:1px solid var(--bd2);border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer;color:var(--tx);font-family:var(--fn);display:flex;align-items:center;gap:5px;transition:background .15s}
+.ib:hover{background:var(--sf3)}
+
+/* LAYOUT */
+.main{display:flex;min-height:calc(100vh - 57px)}
+.sb{width:228px;flex-shrink:0;border-right:1px solid var(--bd);padding:16px 0;background:var(--sf);overflow-y:auto}
+.ns{padding:0 13px;margin-bottom:20px}
+.nl{font-size:10px;font-weight:600;color:var(--mu2);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px;padding:0 8px}
+.ni{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--mu);transition:all .15s;margin-bottom:1px}
+.ni:hover{background:var(--sf2);color:var(--tx)}.ni.active{background:rgba(79,142,247,.12);color:var(--ac)}
+.nicon{width:16px;text-align:center;font-size:13px}
+.sb-box{margin:12px;background:var(--sf2);border-radius:10px;padding:11px;font-size:11px;color:var(--mu);line-height:1.85}
+.sb-box strong{color:var(--tx);display:block;margin-bottom:3px;font-size:12px}
+.sb-box code{font-family:var(--mo);color:var(--ac2);font-size:10px}
+
+/* CONTENT */
+.ct{flex:1;padding:24px 28px;overflow-x:hidden;min-width:0}
+.pg{display:none}.pg.active{display:block}
+.ptitle{font-size:19px;font-weight:600;letter-spacing:-.4px;margin-bottom:3px}
+.psub{font-size:13px;color:var(--mu);margin-bottom:18px}
+
+/* UPLOAD CARDS */
+.up-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.up-card{background:var(--sf);border:1.5px dashed var(--bd2);border-radius:14px;padding:22px;text-align:center;cursor:pointer;transition:all .2s}
+.up-card:hover,.up-card.drag{border-color:var(--ac);background:rgba(79,142,247,.04)}
+.up-card.loaded{border-style:solid;border-color:var(--ac2)}
+.up-icon{font-size:28px;margin-bottom:8px}
+.up-title{font-size:14px;font-weight:600;margin-bottom:5px}
+.up-cols{font-family:var(--mo);font-size:10px;color:var(--ac2);line-height:1.8;margin-bottom:10px}
+.up-status{font-size:12px;color:var(--mu);margin-top:6px}
+.up-status.ok{color:var(--ac2)}
+
+/* INSIGHT */
+.ins{background:rgba(79,142,247,.07);border:1px solid rgba(79,142,247,.2);border-radius:12px;padding:12px 16px;font-size:13px;margin-bottom:16px;line-height:1.75}
+.ins strong{color:var(--ac)}
+.ins.green{background:rgba(56,217,169,.07);border-color:rgba(56,217,169,.2)}
+.ins.amber{background:rgba(247,163,79,.07);border-color:rgba(247,163,79,.2)}
+
+/* KHR RATE */
+.rate-bar{display:flex;align-items:center;gap:10px;background:var(--sf2);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:12px}
+.rate-bar label{color:var(--mu);white-space:nowrap}
+.rate-bar input{background:var(--sf);border:1px solid var(--bd2);border-radius:7px;padding:5px 9px;font-size:12px;color:var(--tx);font-family:var(--mo);width:110px}
+.rate-bar input:focus{outline:none;border-color:var(--ac)}
+.rate-bar button{background:var(--ac);color:#fff;border:none;border-radius:7px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:var(--fn)}
+
+/* METRICS */
+.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:11px;margin-bottom:20px}
+.mc{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px;transition:border-color .2s}
+.mc:hover{border-color:var(--bd2)}
+.mcl{font-size:11px;color:var(--mu);font-weight:500;text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px}
+.mcv{font-size:clamp(12px,1.6vw,20px);font-weight:600;letter-spacing:-0.3px;font-family:var(--mo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mcs{font-size:11px;color:var(--mu);margin-top:4px}
+.mcb{height:3px;border-radius:2px;margin-top:9px;background:var(--sf2)}
+.mcbf{height:100%;border-radius:2px;transition:width .5s}
+.ca{color:var(--ac)}.cg{color:var(--ac2)}.cam{color:var(--ac3)}.cr{color:var(--ac4)}.cp{color:var(--ac5)}.cc6{color:var(--ac6)}
+
+/* CHARTS */
+.cg2{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:13px}
+.cg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin-bottom:13px}
+.cc{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:18px}
+.cc.full{grid-column:1/-1}.cc.s2{grid-column:span 2}
+.cch{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.cct{font-size:13px;font-weight:600}.ccs{font-size:11px;color:var(--mu);margin-top:2px}
+.cw{position:relative;width:100%}
+.leg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mu)}
+.ld{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+
+/* TABLE */
+.tw{overflow-x:auto;border-radius:10px;border:1px solid var(--bd)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{padding:9px 13px;text-align:left;font-size:10px;font-weight:600;color:var(--mu2);letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--bd);background:var(--sf);white-space:nowrap;cursor:pointer;user-select:none}
+thead th:hover{color:var(--tx)}
+tbody td{padding:9px 13px;border-bottom:1px solid var(--bd)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--sf2)}
+.mono{font-family:var(--mo);font-size:12px}
+
+/* TOOLBAR */
+.tb{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:10px 14px}
+.tbl{font-size:12px;color:var(--mu);font-weight:500;white-space:nowrap}
+.tbi{background:var(--sf2);border:1px solid var(--bd2);border-radius:7px;padding:6px 10px;font-size:12px;color:var(--tx);font-family:var(--fn)}
+.tbi:focus{outline:none;border-color:var(--ac)}
+select.tbi{cursor:pointer}
+.tbsp{width:1px;height:22px;background:var(--bd2);flex-shrink:0}
+
+/* PILLS */
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.pg2{background:rgba(56,217,169,.12);color:var(--ac2)}.pa{background:rgba(247,163,79,.12);color:var(--ac3)}
+.pr{background:rgba(224,90,107,.12);color:var(--ac4)}.pb{background:rgba(79,142,247,.12);color:var(--ac)}
+.pp{background:rgba(167,139,250,.12);color:var(--ac5)}.pgr{background:rgba(122,133,153,.12);color:var(--mu)}
+.pc6{background:rgba(34,211,238,.12);color:var(--ac6)}
+
+/* SCORE */
+.sw2{display:flex;align-items:center;gap:7px}
+.sb2{flex:1;height:5px;border-radius:3px;background:var(--sf2)}
+.sf2x{height:100%;border-radius:3px}
+.prog{background:var(--sf2);border-radius:3px;height:5px}
+.pf{height:100%;border-radius:3px;transition:width .4s}
+
+/* DUAL CURRENCY */
+.curr-toggle{display:flex;gap:6px;margin-bottom:14px}
+.ctb{background:var(--sf2);border:1px solid var(--bd2);border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;color:var(--mu);font-family:var(--fn);transition:all .15s}
+.ctb.active{background:var(--ac);color:#fff;border-color:var(--ac)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 15px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:var(--fn);transition:all .15s}
+.btnp{background:var(--ac);color:#fff}.btnp:hover{background:#3a7de8}
+.btng{background:var(--sf2);color:var(--tx);border:1px solid var(--bd2)}.btng:hover{background:var(--sf3)}
+.btns{background:rgba(56,217,169,.12);color:var(--ac2);border:1px solid rgba(56,217,169,.25)}
+.btnsm{padding:5px 11px;font-size:11px;border-radius:7px}
+
+/* THRESHOLD */
+.thresh{background:var(--sf2);border-radius:12px;padding:13px;margin-bottom:16px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+.thi label{font-size:11px;color:var(--mu);display:block;margin-bottom:4px}
+.thi input{width:100%;background:var(--sf);border:1px solid var(--bd2);border-radius:7px;padding:7px 10px;font-size:13px;color:var(--tx);font-family:var(--mo)}
+.thi input:focus{outline:none;border-color:var(--ac)}
+
+/* FUNNEL */
+.funnel{display:flex;flex-direction:column;gap:7px;padding:4px 0}
+.fr{display:flex;align-items:center;gap:10px}
+.fl{font-size:12px;color:var(--mu);width:60px;text-align:right;flex-shrink:0}
+.fbw{flex:1;background:var(--sf2);border-radius:4px;height:28px;overflow:hidden}
+.fb{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:10px;font-size:12px;font-weight:500;color:#fff;transition:width .6s;white-space:nowrap;min-width:2px}
+.fp{font-size:12px;color:var(--mu);width:40px;text-align:right;flex-shrink:0;font-family:var(--mo)}
+
+/* TOAST */
+.toast{position:fixed;bottom:18px;right:18px;background:var(--sf2);border:1px solid var(--bd2);border-radius:10px;padding:10px 15px;font-size:13px;color:var(--tx);transform:translateY(60px);opacity:0;transition:all .3s;z-index:9998}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* ECOSYSTEM VISUAL */
+.eco-flow{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin-bottom:20px}
+.eco-box{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:20px;text-align:center}
+.eco-arrow{font-size:28px;color:var(--mu);text-align:center}
+.eco-label{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.eco-val{font-size:clamp(13px,1.5vw,18px);font-weight:600;font-family:var(--mo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+@media(max-width:860px){.sb{display:none}.ct{padding:14px}.cg2,.cg3{grid-template-columns:1fr}.cc.s2{grid-column:span 1}.thresh{grid-template-columns:1fr 1fr}.up-grid{grid-template-columns:1fr}}
+@media print{.sb,.hr,.tb,.btn{display:none!important}.cc{break-inside:avoid}}
+/* Tooltip for compact numbers */
+.tip{position:relative;cursor:default}
+.tip::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#0b0f1a;color:#e8edf5;font-family:'DM Mono',monospace;font-size:12px;font-weight:500;padding:5px 10px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:999;border:1px solid rgba(255,255,255,0.15)}
+.light .tip::after{background:#0f1724;color:#fff}
+.tip:hover::after{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- LOCK -->
+<div id="lock">
+  <div class="lc">
+    <div class="llogo">W</div>
+    <div class="ltitle">WalletView v3</div>
+    <div class="lsub">U-Pay Marketing Intelligence Platform<br>Enter your access code to continue.</div>
+    <input class="linput" type="password" id="lpin" placeholder="••••••••" onkeydown="if(event.key==='Enter')unlock()">
+    <button class="lbtn" onclick="unlock()">Unlock Dashboard</button>
+    <div class="lerr" id="lerr">Incorrect password. Try again.</div>
+    <div class="lhint">Contact your marketing team for access.</div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="logo">
+    <div class="lm">W</div>
+    <div><div class="lt">WalletView <span style="font-size:10px;color:var(--ac5);font-weight:400">v3</span></div><div class="ls">U-Pay Marketing Intelligence</div></div>
+  </div>
+  <div class="hr">
+    <div class="badge" id="b-cust">👤 0 customers</div>
+    <div class="badge" id="b-bal">💰 0 balances</div>
+    <div class="badge" id="b-merch">🏪 0 merchants</div>
+    <button class="ib" onclick="toggleTheme()" id="themeBtn">☀️ Light</button>
+    <button class="ib" onclick="exportPDF()">📄 PDF</button>
+  </div>
+</header>
+
+<div class="main">
+<nav class="sb">
+  <div class="ns">
+    <div class="nl">Overview</div>
+    <div class="ni active" onclick="nav('home',this)"><span class="nicon">🏠</span> Data Upload</div>
+    <div class="ni" onclick="nav('eco',this)"><span class="nicon">🌐</span> Ecosystem Overview</div>
+  </div>
+  <div class="ns">
+    <div class="nl">Customers</div>
+    <div class="ni" onclick="nav('cust-ov',this)"><span class="nicon">📊</span> Txn Overview</div>
+    <div class="ni" onclick="nav('cust-seg',this)"><span class="nicon">🎯</span> Segments</div>
+    <div class="ni" onclick="nav('cust-kyc',this)"><span class="nicon">🔐</span> KYC Analysis</div>
+    <div class="ni" onclick="nav('cust-dorm',this)"><span class="nicon">💤</span> Dormant & Risk</div>
+    <div class="ni" onclick="nav('cust-tbl',this)"><span class="nicon">👥</span> Customer Table</div>
+    <div class="ni" onclick="nav('cust-grow',this)"><span class="nicon">📈</span> Growth</div>
+  </div>
+  <div class="ns">
+    <div class="nl">User Balances</div>
+    <div class="ni" onclick="nav('bal-ov',this)"><span class="nicon">💳</span> Balance Overview</div>
+    <div class="ni" onclick="nav('bal-top',this)"><span class="nicon">🏆</span> Top Holders</div>
+  </div>
+  <div class="ns">
+    <div class="nl">Merchants</div>
+    <div class="ni" onclick="nav('merch-ov',this)"><span class="nicon">🏪</span> Merchant Overview</div>
+    <div class="ni" onclick="nav('merch-cat',this)"><span class="nicon">📂</span> Categories</div>
+    <div class="ni" onclick="nav('merch-flow',this)"><span class="nicon">💸</span> Flow & Withdrawal</div>
+    <div class="ni" onclick="nav('merch-grow',this)"><span class="nicon">📈</span> Merchant Growth</div>
+    <div class="ni" onclick="nav('merch-tbl',this)"><span class="nicon">📋</span> Merchant Table</div>
+  </div>
+  <div class="sb-box">
+    <strong>KHR Exchange Rate</strong>
+    <div id="sb-rate" style="color:var(--ac2);font-family:var(--mo);font-size:11px">1 USD = 4,100 KHR</div>
+  </div>
+</nav>
+
+<main class="ct">
+<input type="file" id="fi-cust" accept=".csv,.tsv,.txt" style="display:none" onchange="loadFile('cust',this.files[0])">
+<input type="file" id="fi-bal" accept=".csv,.tsv,.txt" style="display:none" onchange="loadFile('bal',this.files[0])">
+<input type="file" id="fi-merch" accept=".csv,.tsv,.txt" style="display:none" onchange="loadFile('merch',this.files[0])">
+
+<!-- HOME / UPLOAD -->
+<div id="page-home" class="pg active">
+  <div class="ptitle">U-Pay Marketing Intelligence Dashboard</div>
+  <div class="psub">Upload your three data exports below — each tab accepts its own CSV file</div>
+
+  <div class="rate-bar">
+    <label>KHR → USD exchange rate:</label>
+    <span style="color:var(--mu)">1 USD =</span>
+    <input type="number" id="khr-rate" value="4100" onchange="updateRate()">
+    <span style="color:var(--mu)">KHR</span>
+    <button onclick="updateRate()">Apply</button>
+    <span style="font-size:11px;color:var(--mu2);margin-left:6px">Used to convert KHR values to USD equivalent across all views</span>
+  </div>
+
+  <div class="up-grid">
+    <!-- Customer Txn -->
+    <div class="up-card" id="upcard-cust" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropFile('cust',event)" onclick="document.getElementById('fi-cust').click()">
+      <div class="up-icon">👤</div>
+      <div class="up-title">Customer Transactions</div>
+      <div class="up-cols">wallet_number<br>kyc_level<br>user_name<br>created_date<br>trnx_num<br>trnx_volumn<br>last_trnx_time</div>
+      <button class="btn btng btnsm" onclick="event.stopPropagation();document.getElementById('fi-cust').click()">Browse file</button>
+      <button class="btn btng btnsm" onclick="event.stopPropagation();loadSampleCust()">Sample</button>
+      <div class="up-status" id="st-cust">No file loaded</div>
+    </div>
+
+    <!-- User Balance -->
+    <div class="up-card" id="upcard-bal" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropFile('bal',event)" onclick="document.getElementById('fi-bal').click()">
+      <div class="up-icon">💰</div>
+      <div class="up-title">User Balances</div>
+      <div class="up-cols">id<br>phone<br>create_date<br>usd_amount<br>khr_amount</div>
+      <button class="btn btng btnsm" onclick="event.stopPropagation();document.getElementById('fi-bal').click()">Browse file</button>
+      <button class="btn btng btnsm" onclick="event.stopPropagation();loadSampleBal()">Sample</button>
+      <div class="up-status" id="st-bal">No file loaded</div>
+    </div>
+
+    <!-- Merchant -->
+    <div class="up-card" id="upcard-merch" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropFile('merch',event)" onclick="document.getElementById('fi-merch').click()">
+      <div class="up-icon">🏪</div>
+      <div class="up-title">Merchant Data</div>
+      <div class="up-cols">merchant_id<br>merchant_name<br>merchant_memo<br>create_date<br>wallet_number<br>category<br>amount_usd<br>amount_khr<br>withdrawal_amount_usd<br>withdrawal_amount_khr</div>
+      <button class="btn btng btnsm" onclick="event.stopPropagation();document.getElementById('fi-merch').click()">Browse file</button>
+      <button class="btn btng btnsm" onclick="event.stopPropagation();loadSampleMerch()">Sample</button>
+      <div class="up-status" id="st-merch">No file loaded</div>
+    </div>
+  </div>
+
+  <div class="ins">
+    <strong>How to export from your SQL tool:</strong> Run your query → right-click results → Export as CSV → upload here. Tab-separated (TSV) files also work. Excel files (.xlsx) are NOT supported — save as CSV first.<br><br>
+    You can upload any combination — e.g. just merchants and balances without customers. Each section only activates when its data is loaded.
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px">
+    <div style="background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:14px"><div style="font-size:18px;margin-bottom:6px">🔒</div><div style="font-size:13px;font-weight:600;margin-bottom:3px">Password Protected</div><div style="font-size:12px;color:var(--mu)">Locks on every reload — safe to share</div></div>
+    <div style="background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:14px"><div style="font-size:18px;margin-bottom:6px">💱</div><div style="font-size:13px;font-weight:600;margin-bottom:3px">Dual Currency</div><div style="font-size:12px;color:var(--mu)">USD + KHR shown side by side everywhere</div></div>
+    <div style="background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:14px"><div style="font-size:18px;margin-bottom:6px">🌐</div><div style="font-size:13px;font-weight:600;margin-bottom:3px">Ecosystem View</div><div style="font-size:12px;color:var(--mu)">Total money in U-Pay across all entities</div></div>
+    <div style="background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:14px"><div style="font-size:18px;margin-bottom:6px">📣</div><div style="font-size:13px;font-weight:600;margin-bottom:3px">Campaign Exports</div><div style="font-size:12px;color:var(--mu)">One-click CSV lists per segment</div></div>
+  </div>
+</div>
+
+<!-- ECOSYSTEM OVERVIEW -->
+<div id="page-eco" class="pg">
+  <div class="ptitle">Ecosystem Overview</div>
+  <div class="psub">Total money flowing through U-Pay — users + merchants combined</div>
+  <div id="eco-date-bar" style="background:var(--sf2);border:1px solid var(--bd2);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <span style="color:var(--mu);font-weight:500;text-transform:uppercase;letter-spacing:.06em;font-size:10px">📅 Report period — per data source</span>
+      <span style="color:var(--mu);font-size:11px">Generated: <strong id="eco-gen-date" style="color:var(--tx)"></strong></span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px" id="eco-date-rows"></div>
+  </div>
+  <div class="ins green" id="eco-insight"></div>
+  <div class="mg" id="eco-metrics"></div>
+  <div class="eco-flow" id="eco-flow-vis"></div>
+  <div class="cg2">
+    <div class="cc">
+      <div class="cch"><div><div class="cct">Ecosystem composition</div><div class="ccs">Where does the money sit?</div></div><button class="btn btng btnsm" onclick="saveChart('ch-eco-comp','ecosystem-composition')">↓ PNG</button></div>
+      <div class="cw" style="height:210px"><canvas id="ch-eco-comp" role="img" aria-label="Ecosystem composition"></canvas></div>
+    </div>
+    <div class="cc">
+      <div class="cch"><div><div class="cct">USD vs KHR split</div><div class="ccs">Currency preference across platform</div></div><button class="btn btng btnsm" onclick="saveChart('ch-eco-curr','ecosystem-currency')">↓ PNG</button></div>
+      <div class="cw" style="height:210px"><canvas id="ch-eco-curr" role="img" aria-label="Currency split"></canvas></div>
+    </div>
+    <div class="cc full">
+      <div class="cch"><div><div class="cct">Monthly ecosystem volume</div><div class="ccs">Customer txn volume + merchant inflow over time</div></div><button class="btn btng btnsm" onclick="saveChart('ch-eco-time','ecosystem-timeline')">↓ PNG</button></div>
+      <div class="cw" style="height:160px"><canvas id="ch-eco-time" role="img" aria-label="Ecosystem timeline"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOMER TXN OVERVIEW -->
+<div id="page-cust-ov" class="pg">
+  <div class="ptitle">Customer Transaction Overview</div>
+  <div class="psub" id="cov-sub"></div>
+  <div class="ins" id="cov-ins"></div>
+  <div class="mg" id="cov-metrics"></div>
+  <div class="cg2">
+    <div class="cc"><div class="cch"><div><div class="cct">Balance tier distribution</div></div><button class="btn btng btnsm" onclick="saveChart('ch-ctiers','cust-tiers')">↓ PNG</button></div><div class="leg" id="leg-ctiers"></div><div class="cw" style="height:200px"><canvas id="ch-ctiers" role="img" aria-label="Tiers"></canvas></div></div>
+    <div class="cc"><div class="cch"><div><div class="cct">Wealth concentration</div><div class="ccs">Top X% users hold Y% of volume</div></div><button class="btn btng btnsm" onclick="saveChart('ch-cpareto','cust-pareto')">↓ PNG</button></div><div class="cw" style="height:220px"><canvas id="ch-cpareto" role="img" aria-label="Pareto"></canvas></div></div>
+    <div class="cc full"><div class="cch"><div><div class="cct">Volume distribution histogram</div></div><button class="btn btng btnsm" onclick="saveChart('ch-chist','cust-hist')">↓ PNG</button></div><div class="cw" style="height:140px"><canvas id="ch-chist" role="img" aria-label="Histogram"></canvas></div></div>
+  </div>
+</div>
+
+<!-- CUSTOMER SEGMENTS -->
+<div id="page-cust-seg" class="pg">
+  <div class="ptitle">Customer Segments</div>
+  <div class="psub">Adjust thresholds then click Apply</div>
+  <div class="thresh">
+    <div class="thi"><label>Low max ($)</label><input type="number" id="th1" value="100"></div>
+    <div class="thi"><label>Mid max ($)</label><input type="number" id="th2" value="1000"></div>
+    <div class="thi"><label>High max ($)</label><input type="number" id="th3" value="10000"></div>
+    <div class="thi" style="display:flex;align-items:flex-end"><button class="btn btnp" style="width:100%;justify-content:center" onclick="renderCustSeg()">Apply</button></div>
+  </div>
+  <div class="ins" id="cseg-ins"></div>
+  <div class="cg2">
+    <div class="cc"><div class="cch"><div><div class="cct">Users per segment</div></div><button class="btn btng btnsm" onclick="saveChart('ch-csu','cseg-users')">↓ PNG</button></div><div class="cw" style="height:210px"><canvas id="ch-csu" role="img" aria-label="Seg users"></canvas></div></div>
+    <div class="cc"><div class="cch"><div><div class="cct">Volume per segment</div></div><button class="btn btng btnsm" onclick="saveChart('ch-csv','cseg-vol')">↓ PNG</button></div><div class="cw" style="height:210px"><canvas id="ch-csv" role="img" aria-label="Seg vol"></canvas></div></div>
+    <div class="cc full"><div class="cch"><div><div class="cct">Avg txn count per segment</div></div><button class="btn btng btnsm" onclick="saveChart('ch-csavg','cseg-avg')">↓ PNG</button></div><div class="cw" style="height:130px"><canvas id="ch-csavg" role="img" aria-label="Avg txn"></canvas></div></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px"><div style="font-size:13px;font-weight:600">Segment summary</div><button class="btn btns btnsm" onclick="exportCSV('cust-seg')">↓ CSV</button></div>
+  <div class="tw" id="cseg-tbl"></div>
+</div>
+
+<!-- KYC -->
+<div id="page-cust-kyc" class="pg">
+  <div class="ptitle">KYC Analysis</div>
+  <div class="psub">Verification levels, upgrade funnel, and engagement correlation</div>
+  <div class="ins" id="ckyc-ins"></div>
+  <div class="mg" id="ckyc-metrics"></div>
+  <div class="cg2">
+    <div class="cc"><div class="cch"><div><div class="cct">KYC distribution</div></div><button class="btn btng btnsm" onclick="saveChart('ch-kd','kyc-dist')">↓ PNG</button></div><div class="cw" style="height:210px"><canvas id="ch-kd" role="img" aria-label="KYC dist"></canvas></div></div>
+    <div class="cc"><div class="cch"><div><div class="cct">Avg volume by KYC level</div></div><button class="btn btng btnsm" onclick="saveChart('ch-kv','kyc-vol')">↓ PNG</button></div><div class="cw" style="height:210px"><canvas id="ch-kv" role="img" aria-label="KYC vol"></canvas></div></div>
+    <div class="cc full"><div class="cch"><div><div class="cct">KYC upgrade funnel</div><div class="ccs">Conversion through verification levels</div></div></div><div id="kyc-funnel" class="funnel"></div></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <div><div style="font-size:13px;font-weight:600">KYC upgrade candidates</div><div style="font-size:11px;color:var(--mu)">KYC Basic customers transacting at higher levels — push to upgrade</div></div>
+    <button class="btn btns btnsm" onclick="exportCSV('kyc-upgrade')">↓ Export</button>
+  </div>
+  <div class="tw" id="kyc-up-tbl"></div>
+</div>
+
+<!-- DORMANT -->
+<div id="page-cust-dorm" class="pg">
+  <div class="ptitle">Dormant & Risk Accounts</div>
+  <div class="psub">Reactivation priority scores — ranked by likelihood to return</div>
+  <div class="ins" id="dorm-ins"></div>
+  <div class="mg" id="dorm-metrics"></div>
+  <div class="tb">
+    <span class="tbl">Filter:</span>
+    <select class="tbi" id="dorm-f" onchange="renderDormTbl()"><option value="all">All dormant</option><option value="zero">Zero transactions</option><option value="kyc23">KYC Partial/Full/Student (high priority)</option><option value="hi">Score ≥ 60</option></select>
+    <div class="tbsp"></div>
+    <span class="tbl">Sort:</span>
+    <select class="tbi" id="dorm-s" onchange="renderDormTbl()"><option value="score">Reactivation score</option><option value="txnVol">Past volume</option><option value="kyc">KYC level</option></select>
+    <div class="tbsp"></div>
+    <button class="btn btns btnsm" onclick="exportCSV('dormant')">↓ Export campaign list</button>
+  </div>
+  <div class="cg2">
+    <div class="cc"><div class="cch"><div><div class="cct">Dormant breakdown</div></div><button class="btn btng btnsm" onclick="saveChart('ch-dorm','dormant')">↓ PNG</button></div><div class="cw" style="height:190px"><canvas id="ch-dorm" role="img" aria-label="Dormant"></canvas></div></div>
+    <div class="cc"><div class="cch"><div><div class="cct">Reactivation score dist.</div><div class="ccs">How many are worth targeting?</div></div><button class="btn btng btnsm" onclick="saveChart('ch-dsc','dorm-score')">↓ PNG</button></div><div class="cw" style="height:190px"><canvas id="ch-dsc" role="img" aria-label="Scores"></canvas></div></div>
+  </div>
+  <div style="margin-bottom:8px;font-size:11px;color:var(--mu)">Score = KYC level weight + past volume + transaction count. 100 = highest priority.</div>
+  <div class="tw" id="dorm-tbl"></div>
+</div>
+
+<!-- CUSTOMER TABLE -->
+<div id="page-cust-tbl" class="pg">
+  <div class="ptitle">Customer Table</div>
+  <div class="psub">Search, filter, and sort all customers</div>
+  <div class="tb">
+    <span class="tbl">Segment:</span>
+    <select class="tbi" id="ct-seg" onchange="cpg=0;renderCustTbl()"><option value="all">All</option><option value="Zero">Zero</option><option value="Low">Low</option><option value="Mid">Mid</option><option value="High">High</option><option value="Whale">Whale</option></select>
+    <span class="tbl">KYC:</span>
+    <select class="tbi" id="ct-kyc" onchange="cpg=0;renderCustTbl()"><option value="all">All KYC Levels</option><option value="1">KYC Basic Customer</option><option value="2">KYC Partial Customer</option><option value="3">KYC Full Customer</option><option value="4">KYC Student Customer</option></select>
+    <div class="tbsp"></div>
+    <input class="tbi" id="ct-q" placeholder="Search wallet / name…" oninput="cpg=0;renderCustTbl()" style="width:180px">
+    <div class="tbsp"></div>
+    <button class="btn btns btnsm" onclick="exportCSV('cust-filtered')">↓ Export filtered</button>
+  </div>
+  <div style="font-size:12px;color:var(--mu);margin-bottom:9px" id="ct-lbl"></div>
+  <div class="tw" id="ct-tbl"></div>
+  <div style="display:flex;justify-content:center;margin-top:11px;gap:6px;flex-wrap:wrap" id="ct-pages"></div>
+</div>
+
+<!-- CUSTOMER GROWTH -->
+<div id="page-cust-grow" class="pg">
+  <div class="ptitle">Customer Growth</div>
+  <div class="psub">Acquisition and activity trends over time</div>
+  <div class="ins" id="cgrow-ins"></div>
+  <div class="mg" id="cgrow-metrics"></div>
+  <div class="cg2">
+    <div class="cc"><div class="cch"><div><div class="cct">New customers / month</div></div><button class="btn btng btnsm" onclick="saveChart('ch-cgrow','cust-growth')">↓ PNG</button></div><div class="cw" style="height:210px"><canvas id="ch-cgrow" role="img" aria-label="Growth"></canvas></div></div>
+    <div class="cc"><div class="cch"><div><div class="cct">Cumulative customers</div></div><button class="btn btng btnsm" onclick="saveChart('ch-ccum','cust-cumul')">↓ PNG</button></div><div class="cw" style="height:210px"><canvas id="ch-ccum" role="img" aria-label="Cumul"></canvas></div></div>
+    <div class="cc full"><div class="cch"><div><div class="cct">Monthly active users</div><div class="ccs">Based on last_trnx_time</div></div><button class="btn btng btnsm" onclick="saveChart('ch-cmau','cust-mau')">↓ PNG</button></div><div class="cw" style="height:130px"><canvas id="ch-cmau" role="img" aria-label="MAU"></canvas></div></div>
+  </div>
+</div>
+
+<!-- BALANCE OVERVIEW -->
+<div id="page-bal-ov" class="pg">
+  <div class="ptitle">User Balance Overview</div>
+  <div class="psub">Current wallet balances held by users in the U-Pay ecosystem</div>
+  <div class="curr-toggle">
+    <button class="ctb active" onclick="setCurr('usd',this)">USD View</button>
+    <button class="ctb" onclick="setCurr('khr',this)">KHR View</button>
+    <button class="ctb" onclick="setCurr('total',this)">Combined (USD equiv.)</button>
+  </div>
+  <div class="ins green" id="bal-ins"></div>
+  <div class="mg" id="bal-metrics"></div>
+  <div class="cg2">
+    <div class="cc"><div class="cch"><div><div class="cct">Balance tier distribution</div><div class="ccs" id="bal-tier-sub">By USD balance</div></div><button class="btn btng btnsm" onclick="saveChart('ch-btiers','bal-tiers')">↓ PNG</button></div><div class="leg" id="leg-btiers"></div><div class="cw" style="height:200px"><canvas id="ch-btiers" role="img" aria-label="Bal tiers"></canvas></div></div>
+    <div class="cc"><div class="cch"><div><div class="cct">USD vs KHR holders</div><div class="ccs">How users hold their money</div></div><button class="btn btng btnsm" onclick="saveChart('ch-bcurr','bal-currency')">↓ PNG</button></div><div class="cw" style="height:210px"><canvas id="ch-bcurr" role="img" aria-label="Currency"></canvas></div></div>
+    <div class="cc full"><div class="cch"><div><div class="cct">Balance distribution histogram</div></div><button class="btn btng btnsm" onclick="saveChart('ch-bhist','bal-hist')">↓ PNG</button></div><div class="cw" style="height:140px"><canvas id="ch-bhist" role="img" aria-label="Hist"></canvas></div></div>
+  </div>
+</div>
+
+<!-- TOP BALANCE HOLDERS -->
+<div id="page-bal-top" class="pg">
+  <div class="ptitle">Top Balance Holders</div>
+  <div class="psub">Users with highest wallet balances — money sitting in the ecosystem</div>
+  <div class="tb">
+    <span class="tbl">Sort by:</span>
+    <select class="tbi" id="bt-sort" onchange="renderBalTop()"><option value="total">Total (USD equiv.)</option><option value="usd">USD only</option><option value="khr">KHR only</option></select>
+    <div class="tbsp"></div>
+    <button class="btn btns btnsm" onclick="exportCSV('bal-top')">↓ Export top 100</button>
+  </div>
+  <div class="cc" style="margin-bottom:14px"><div class="cch"><div><div class="cct">Top 20 balance holders</div></div><button class="btn btng btnsm" onclick="saveChart('ch-btop','bal-top')">↓ PNG</button></div><div class="cw" style="height:300px"><canvas id="ch-btop" role="img" aria-label="Top holders"></canvas></div></div>
+  <div class="tw" id="bt-tbl"></div>
+</div>
+
+<!-- MERCHANT OVERVIEW -->
+<div id="page-merch-ov" class="pg">
+  <div class="ptitle">Merchant Overview</div>
+  <div class="psub">All merchants in the U-Pay KHQR ecosystem</div>
+  <div class="ins amber" id="mov-ins"></div>
+  <div class="mg" id="mov-metrics"></div>
+  <div class="cg2">
+    <div class="cc full">
+      <div class="cch">
+        <div><div class="cct">Merchant inflow distribution</div><div class="ccs">See everyone — not just the biggest</div></div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <div style="display:flex;gap:4px;background:var(--sf2);border-radius:8px;padding:3px">
+            <button id="mscale-log" class="ctb active btnsm" onclick="setMerchScale('log',this)" style="padding:4px 10px;font-size:11px">Log scale</button>
+            <button id="mscale-lin" class="ctb btnsm" onclick="setMerchScale('lin',this)" style="padding:4px 10px;font-size:11px">Linear</button>
+            <button id="mscale-pct" class="ctb btnsm" onclick="setMerchScale('pct',this)" style="padding:4px 10px;font-size:11px">% share</button>
+          </div>
+          <select id="merch-show-n" class="tbi" onchange="renderMerchOv()" style="font-size:11px;padding:4px 8px">
+            <option value="20">Top 20</option>
+            <option value="50">Top 50</option>
+            <option value="all">All</option>
+          </select>
+          <button class="btn btng btnsm" onclick="saveChart('ch-mtop','merch-top')">↓ PNG</button>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--mu);margin-bottom:10px" id="merch-scale-hint">💡 Log scale compresses large values so smaller merchants are visible. Hover a bar for the exact amount.</div>
+      <div class="cw" style="height:320px"><canvas id="ch-mtop" role="img" aria-label="Merch inflow"></canvas></div>
+    </div>
+    <div class="cc"><div class="cch"><div><div class="cct">Inflow vs withdrawal</div><div class="ccs">Net money retained per merchant</div></div><button class="btn btng btnsm" onclick="saveChart('ch-mnet','merch-net')">↓ PNG</button></div><div class="cw" style="height:260px"><canvas id="ch-mnet" role="img" aria-label="Net flow"></canvas></div></div>
+    <div class="cc"><div class="cch"><div><div class="cct">USD + KHR comparison</div><div class="ccs">Which currency do merchants receive?</div></div><button class="btn btng btnsm" onclick="saveChart('ch-mcurr','merch-curr')">↓ PNG</button></div><div class="cw" style="height:260px"><canvas id="ch-mcurr" role="img" aria-label="Merch curr"></canvas></div></div>
+  </div>
+</div>
+
+<!-- MERCHANT CATEGORIES -->
+<div id="page-merch-cat" class="pg">
+  <div class="ptitle">Merchant Categories</div>
+  <div class="psub">Which sectors drive the most volume into U-Pay?</div>
+  <div class="ins amber" id="mcat-ins"></div>
+  <div class="cg2">
+    <div class="cc"><div class="cch"><div><div class="cct">Volume by category</div><div class="ccs">Total inflow USD equiv.</div></div><button class="btn btng btnsm" onclick="saveChart('ch-mcat','merch-cat')">↓ PNG</button></div><div class="cw" style="height:240px"><canvas id="ch-mcat" role="img" aria-label="Categories"></canvas></div></div>
+    <div class="cc"><div class="cch"><div><div class="cct">Merchant count by category</div></div><button class="btn btng btnsm" onclick="saveChart('ch-mcatc','merch-cat-count')">↓ PNG</button></div><div class="cw" style="height:240px"><canvas id="ch-mcatc" role="img" aria-label="Cat count"></canvas></div></div>
+    <div class="cc full"><div class="cch"><div><div class="cct">Avg volume per merchant by category</div><div class="ccs">Which categories have the most productive merchants?</div></div><button class="btn btng btnsm" onclick="saveChart('ch-mcata','merch-cat-avg')">↓ PNG</button></div><div class="cw" style="height:140px"><canvas id="ch-mcata" role="img" aria-label="Cat avg"></canvas></div></div>
+  </div>
+  <div style="margin-bottom:9px;display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:600">Category breakdown table</div><button class="btn btns btnsm" onclick="exportCSV('merch-cat')">↓ CSV</button></div>
+  <div class="tw" id="mcat-tbl"></div>
+</div>
+
+<!-- MERCHANT FLOW -->
+<div id="page-merch-flow" class="pg">
+  <div class="ptitle">Flow & Withdrawal Analysis</div>
+  <div class="psub">Money coming in vs going out — net ecosystem retention per merchant</div>
+  <div class="ins amber" id="mflow-ins"></div>
+  <div class="mg" id="mflow-metrics"></div>
+  <div class="cg2">
+    <div class="cc"><div class="cch"><div><div class="cct">Net retention by category</div><div class="ccs">Inflow minus withdrawal</div></div><button class="btn btng btnsm" onclick="saveChart('ch-mfcat','merch-flow-cat')">↓ PNG</button></div><div class="cw" style="height:220px"><canvas id="ch-mfcat" role="img" aria-label="Flow cat"></canvas></div></div>
+    <div class="cc"><div class="cch"><div><div class="cct">Withdrawal rate distribution</div><div class="ccs">What % of inflow do merchants withdraw?</div></div><button class="btn btng btnsm" onclick="saveChart('ch-mfwd','merch-flow-wd')">↓ PNG</button></div><div class="cw" style="height:220px"><canvas id="ch-mfwd" role="img" aria-label="WD rate"></canvas></div></div>
+  </div>
+  <div style="margin-bottom:8px;font-size:11px;color:var(--mu)">Net retention = Total inflow − Total withdrawal. Positive = money stays in ecosystem. Negative = merchant drains more than deposits.</div>
+  <div style="margin-bottom:9px;display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:600">Merchant net flow table</div><button class="btn btns btnsm" onclick="exportCSV('merch-flow')">↓ CSV</button></div>
+  <div class="tw" id="mflow-tbl"></div>
+</div>
+
+<!-- MERCHANT GROWTH -->
+<div id="page-merch-grow" class="pg">
+  <div class="ptitle">Merchant Growth</div>
+  <div class="psub">Merchant acquisition and volume trends over time</div>
+  <div class="ins amber" id="mgrow-ins"></div>
+  <div class="mg" id="mgrow-metrics"></div>
+  <div class="cg2">
+    <div class="cc"><div class="cch"><div><div class="cct">New merchants / month</div></div><button class="btn btng btnsm" onclick="saveChart('ch-mgrow','merch-growth')">↓ PNG</button></div><div class="cw" style="height:210px"><canvas id="ch-mgrow" role="img" aria-label="Merch growth"></canvas></div></div>
+    <div class="cc"><div class="cch"><div><div class="cct">Cumulative merchants</div></div><button class="btn btng btnsm" onclick="saveChart('ch-mgcum','merch-cumul')">↓ PNG</button></div><div class="cw" style="height:210px"><canvas id="ch-mgcum" role="img" aria-label="Merch cumul"></canvas></div></div>
+  </div>
+</div>
+
+<!-- MERCHANT TABLE -->
+<div id="page-merch-tbl" class="pg">
+  <div class="ptitle">Merchant Table</div>
+  <div class="psub">Search and filter all merchants</div>
+  <div class="tb">
+    <span class="tbl">Category:</span>
+    <select class="tbi" id="mt-cat" onchange="mpg=0;renderMerchTbl()"><option value="all">All categories</option></select>
+    <div class="tbsp"></div>
+    <input class="tbi" id="mt-q" placeholder="Search name / ID…" oninput="mpg=0;renderMerchTbl()" style="width:180px">
+    <div class="tbsp"></div>
+    <button class="btn btns btnsm" onclick="exportCSV('merch-all')">↓ Export all</button>
+  </div>
+  <div style="font-size:12px;color:var(--mu);margin-bottom:9px" id="mt-lbl"></div>
+  <div class="tw" id="mt-tbl"></div>
+  <div style="display:flex;justify-content:center;margin-top:11px;gap:6px;flex-wrap:wrap" id="mt-pages"></div>
+</div>
+
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────────────────
+const PASS='upay2024'; // Change this password
+let KHR_RATE=4100;
+let dark=true;
+
+// ─── LOCK ────────────────────────────────────────────────────────────────────
+function unlock(){
+  if(document.getElementById('lpin').value===PASS){
+    document.getElementById('lock').style.display='none';
+    sessionStorage.setItem('wv3','1');
+  } else {document.getElementById('lerr').style.display='block';document.getElementById('lpin').value='';}
+}
+if(sessionStorage.getItem('wv3')==='1')document.getElementById('lock').style.display='none';
+
+// ─── DATA STORES ─────────────────────────────────────────────────────────────
+let CUST=[],BAL=[],MERCH=[];
+let cpg=0,mpg=0,scol='txnVol',sdir=-1;
+const PAGE=50;
+let currView='usd';
+let merchScale='log'; // 'log' | 'lin' | 'pct'
+let charts={};
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+const fmt=(n,d=0)=>Number(n).toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+// fUFull: full precise number (for tables, insights, tooltips)
+const fUFull=n=>{const sign=n<0?'-':'';const v=Math.abs(n);return sign+'$'+fmt(v,v<1000?2:0);};
+// fU: compact notation for metric cards to prevent overflow
+const fU=n=>{
+  const v=Math.abs(n);const sign=n<0?'-':'';
+  if(v>=1e12)return sign+'$'+Number(v/1e12).toFixed(2)+'T';
+  if(v>=1e9)return sign+'$'+Number(v/1e9).toFixed(2)+'B';
+  if(v>=1e6)return sign+'$'+Number(v/1e6).toFixed(2)+'M';
+  if(v>=1000)return sign+'$'+fmt(v,0);
+  return sign+'$'+Number(v).toFixed(2);
+};
+// fTip: returns full number string for use in data-tip tooltip attribute
+// fTip: returns full number with commas for tooltip hover display
+const fTip=n=>{
+  if(n===undefined||n===null)return '';
+  const full=Math.abs(n)>=1?'$'+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}):'$'+Number(n).toFixed(4);
+  const compact=fU(n);
+  return compact===full?full:compact+' = '+full;
+};
+const fK=n=>fmt(n,0)+' ៛';
+const fKFull=n=>fmt(n,0)+' KHR';
+const fP=n=>Math.round(n)+'%';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const khrToUsd=khr=>khr/KHR_RATE;
+const totalUsd=(usd,khr)=>usd+khrToUsd(khr);
+
+function updateRate(){
+  KHR_RATE=parseFloat(document.getElementById('khr-rate').value)||4100;
+  document.getElementById('sb-rate').textContent='1 USD = '+fmt(KHR_RATE)+' KHR';
+  if(BAL.length)renderBalAll();
+  if(MERCH.length)renderMerchAll();
+  if(CUST.length||BAL.length||MERCH.length)renderEco();
+}
+
+function toast(msg,dur=2600){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),dur);}
+function dc(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+function nc(id,cfg){dc(id);const el=document.getElementById(id);if(el)charts[id]=new Chart(el,cfg);}
+function gc(){return dark?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.06)';}
+function tc(){return dark?'#7a8599':'#9aaac4';}
+
+function toggleTheme(){dark=!dark;document.body.classList.toggle('light',!dark);document.getElementById('themeBtn').textContent=dark?'☀️ Light':'🌙 Dark';if(CUST.length||BAL.length||MERCH.length)renderAll();}
+function setMerchScale(v,el){
+  merchScale=v;
+  document.querySelectorAll('#mscale-log,#mscale-lin,#mscale-pct').forEach(b=>b.classList.remove('active'));
+  if(el)el.classList.add('active');
+  const hints={log:'💡 Log scale: large numbers compressed — all merchants visible. Hover for exact amount.',lin:'💡 Linear scale: true proportions — dominant merchants may dwarf smaller ones.',pct:'💡 % share: each merchant shown as % of total inflow — great for spotting concentration.'};
+  const h=document.getElementById('merch-scale-hint');if(h)h.textContent=hints[v]||'';
+  if(MERCH.length)renderMerchOv();
+}
+
+// TIERS
+function getTiers(){return[parseFloat(document.getElementById('th1')?.value)||100,parseFloat(document.getElementById('th2')?.value)||1000,parseFloat(document.getElementById('th3')?.value)||10000];}
+function tierOf(b){const[t1,t2,t3]=getTiers();if(b===0)return'Zero';if(b<t1)return'Low';if(b<t2)return'Mid';if(b<t3)return'High';return'Whale';}
+const TNMS=['Zero','Low','Mid','High','Whale'];
+const TCLR=['#7a8599','#4f8ef7','#38d9a9','#f7a34f','#e05a6b'];
+const CATCLR=['#4f8ef7','#38d9a9','#f7a34f','#e05a6b','#a78bfa','#22d3ee','#fb923c','#a3e635','#f472b6','#60a5fa'];
+// Central KYC label map — change here to rename everywhere
+const KYC_LABELS={'1':'KYC Basic','2':'KYC Partial','3':'KYC Full','4':'KYC Student'};
+const KYC_LABEL_LONG={'1':'KYC Basic Customer','2':'KYC Partial Customer','3':'KYC Full Customer','4':'KYC Student Customer'};
+const kycLabel=(k,long=false)=>(long?KYC_LABEL_LONG:KYC_LABELS)[String(k)]||(k?'KYC '+k:'Unknown');
+const KYC_COLORS={'1':'#f7a34f','2':'#4f8ef7','3':'#38d9a9','4':'#a78bfa'};
+const kycColor=k=>KYC_COLORS[String(k)]||'#7a8599';
+const kycPillClass=k=>({'1':'pa','2':'pb','3':'pg2','4':'pp'}[String(k)]||'pgr');
+
+function reactivationScore(c){
+  const ks={'1':20,'2':50,'3':80}[String(c.kyc)]||10;
+  const vs=clamp(c.txnVol>0?Math.log10(c.txnVol+1)/Math.log10(100001)*40:0,0,40);
+  const ts=clamp(c.txnNum/20*20,0,20);
+  return Math.round(clamp(ks+vs+ts,0,100));
+}
+
+// ─── NAV ─────────────────────────────────────────────────────────────────────
+function nav(name,el){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+}
+
+// ─── FILE HANDLING ────────────────────────────────────────────────────────────
+function dropFile(type,e){e.preventDefault();document.getElementById('upcard-'+type).classList.remove('drag');loadFile(type,e.dataTransfer.files[0]);}
+function loadFile(type,f){
+  if(!f)return;
+  if(f.name.toLowerCase().match(/\.xlsx?$/)){alert('⚠️ Excel not supported. Please save as CSV first.');return;}
+  const r=new FileReader();r.onload=ev=>parseFile(type,ev.target.result);r.readAsText(f);
+}
+
+function parseFile(type,text){
+  text=text.replace(/^\uFEFF/,'').replace(/\r/g,'');
+  const lines=text.trim().split('\n').filter(l=>l.trim());
+  if(lines.length<2){toast('❌ Need at least 2 rows');return;}
+  const d=lines[0].includes('\t')?'\t':lines[0].includes(';')?';':',';
+  const H=lines[0].split(d).map(h=>h.replace(/[\uFEFF"'\u00A0\u200B]/g,'').trim().toLowerCase());
+  const F=(...ks)=>{let i=H.findIndex(h=>ks.some(k=>h===k.toLowerCase()));if(i<0)i=H.findIndex(h=>ks.some(k=>h.includes(k.toLowerCase())));return i;};
+  const g=(cols,i)=>i>=0&&i<cols.length?cols[i].replace(/^["']|["']$/g,'').trim():'';
+
+  if(type==='cust'){
+    const iV=F('trnx_volumn','trxn_volumn','balance','amount','vol');const iW=F('wallet_number','wallet','phone','mobile');
+    const iN=F('user_name','username','name');const iK=F('kyc_level','kyc');const iS=F('status','state');
+    const iJ=F('created_date','join_date','created');const iL=F('last_trnx_time','last_trxn_time','last');const iT=F('trnx_num','trxn_num','txn_num');
+    if(iV<0){alert('❌ No volume column found.\nDetected: '+H.join(', '));return;}
+    CUST=lines.slice(1).map((line,idx)=>{
+      const c=line.split(d);const vol=parseFloat(g(c,iV))||0;
+      return{id:g(c,iW)||('USR'+String(idx+1).padStart(4,'0')),wallet:g(c,iW),name:g(c,iN),kyc:g(c,iK),status:g(c,iS),join:g(c,iJ),last:g(c,iL),txnNum:parseFloat(g(c,iT))||0,txnVol:vol,balance:vol};
+    }).filter(c=>!isNaN(c.txnVol));
+    CUST.forEach(c=>c.score=reactivationScore(c));
+    // Track date range for report period
+    const isRealDateC=s=>s&&/^\d{4}-\d{2}-\d{2}/.test(s);
+    const cDates=CUST.filter(c=>isRealDateC(c.join)).map(c=>c.join.slice(0,10)).sort();
+    if(cDates.length)window._cust_date_range={from:cDates[0],to:cDates[cDates.length-1]};
+    else window._cust_date_range=null;
+    setBadge('cust',CUST.length,'👤');
+    setUpStatus('cust',CUST.length);
+    toast('✅ Loaded '+fmt(CUST.length)+' customers');
+    renderCustAll();
+
+  } else if(type==='bal'){
+    const iId=F('id','user_id','uid');const iPhone=F('phone','mobile','wallet','wallet_number');
+    const iUSD=F('usd_amount','usd','amount_usd','balance_usd');const iKHR=F('khr_amount','khr','amount_khr','balance_khr');
+    const iJ=F('create_date','join_date','created_date','created');
+    if(iUSD<0&&iKHR<0){alert('❌ No USD or KHR balance columns found.\nDetected: '+H.join(', '));return;}
+    BAL=lines.slice(1).map((line,idx)=>{
+      const c=line.split(d);
+      return{id:g(c,iId)||g(c,iPhone)||('USR'+String(idx+1).padStart(4,'0')),phone:g(c,iPhone),usd:parseFloat(g(c,iUSD))||0,khr:parseFloat(g(c,iKHR))||0,join:g(c,iJ)};
+    }).filter(b=>!isNaN(b.usd)&&!isNaN(b.khr));
+    BAL.forEach(b=>b.total=totalUsd(b.usd,b.khr));
+    const isRealDateB=s=>s&&/^\d{4}-\d{2}-\d{2}/.test(s);
+    const bDates=BAL.filter(b=>isRealDateB(b.join)).map(b=>b.join.slice(0,10)).sort();
+    if(bDates.length)window._bal_date_range={from:bDates[0],to:bDates[bDates.length-1]};
+    else window._bal_date_range=null;
+    setBadge('bal',BAL.length,'💰');
+    setUpStatus('bal',BAL.length);
+    toast('✅ Loaded '+fmt(BAL.length)+' balance records');
+    renderBalAll();
+
+  } else if(type==='merch'){
+    const iId=F('merchant_id');const iName=F('merchant_name','name');const iMemo=F('merchant_memo','memo');
+    // Use EXACT match for category to avoid matching 'create_date' etc.
+    const iCat=H.indexOf('category');
+    const iJ=F('create_date','created_date','join_date');
+    const iWal=F('wallet_number','wallet');const iAusd=F('amount_usd');
+    const iAkhr=F('amount_khr');const iWusd=F('withdrawal_amount_usd');
+    const iWkhr=F('withdrawal_amount_khr');
+    console.log('Merch cols — cat:'+iCat+' iAusd:'+iAusd+' iJ:'+iJ+' headers:',H);
+    if(iAusd<0&&iAkhr<0){alert('❌ No amount columns found.\nDetected: '+H.join(', '));return;}
+    const rawMerch=lines.slice(1).map((line,idx)=>{
+      const c=line.split(d);
+      const ausd=parseFloat(g(c,iAusd>=0?iAusd:iAkhr))||0;const akhr=parseFloat(g(c,iAkhr))||0;
+      const wusd=parseFloat(g(c,iWusd))||0;const wkhr=parseFloat(g(c,iWkhr))||0;
+      const rawCat=iCat>=0?g(c,iCat):'';
+      // Validate category: skip if it looks like a date/timestamp
+      const isDateLike=/^\d{4}-\d{2}|^\d{2}\/\d{2}|T\d{2}:|\+\d{2}:\d{2}$/.test(rawCat);
+      const cat=rawCat&&!isDateLike?rawCat:'Uncategorized';
+      return{id:g(c,iId)||('M'+String(idx+1).padStart(4,'0')),name:g(c,iName),memo:g(c,iMemo),cat,join:g(c,iJ),wallet:g(c,iWal),ausd,akhr,wusd,wkhr};
+    }).filter(m=>!isNaN(m.ausd));
+    // Deduplicate by merchant_id — sum amounts per unique merchant
+    const merchMap={};
+    rawMerch.forEach(m=>{
+      if(!merchMap[m.id]){merchMap[m.id]={...m};}
+      else{const e=merchMap[m.id];e.ausd+=m.ausd;e.akhr+=m.akhr;e.wusd+=m.wusd;e.wkhr+=m.wkhr;}
+    });
+    MERCH=Object.values(merchMap).map(m=>{
+      return{...m,totalIn:totalUsd(m.ausd,m.akhr),totalOut:totalUsd(m.wusd,m.wkhr),
+        netRetain:totalUsd(m.ausd,m.akhr)-totalUsd(m.wusd,m.wkhr),
+        wdRate:totalUsd(m.ausd,m.akhr)>0?totalUsd(m.wusd,m.wkhr)/totalUsd(m.ausd,m.akhr)*100:0};
+    });
+    // Compute report date range from raw rows (before dedup) — validate it's a real date
+    const isRealDate=s=>s&&/^\d{4}-\d{2}-\d{2}/.test(s);
+    const mDates=rawMerch.filter(m=>isRealDate(m.join)).map(m=>m.join.slice(0,10)).sort();
+    if(mDates.length)window._merch_date_range={from:mDates[0],to:mDates[mDates.length-1]};
+    else window._merch_date_range=null;
+    // Populate category filter
+    const cats=[...new Set(MERCH.map(m=>m.cat))].sort();
+    const sel=document.getElementById('mt-cat');sel.innerHTML='<option value="all">All categories</option>'+cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+    setBadge('merch',MERCH.length,'🏪');
+    setUpStatus('merch',MERCH.length);
+    toast('✅ Loaded '+fmt(MERCH.length)+' unique merchants');
+    renderMerchAll();
+  }
+  if(CUST.length||BAL.length||MERCH.length)renderEco();
+}
+
+function setBadge(type,n,icon){const el=document.getElementById('b-'+type);if(el){el.textContent=icon+' '+fmt(n)+' '+(type==='cust'?'customers':type==='bal'?'balances':'merchants');el.style.display='';}}
+function setUpStatus(type,n){const el=document.getElementById('st-'+type);if(el){el.textContent='✅ '+fmt(n)+' records loaded';el.className='up-status ok';}document.getElementById('upcard-'+type)?.classList.add('loaded');}
+
+// ─── SAMPLE DATA ─────────────────────────────────────────────────────────────
+function loadSampleCust(){
+  const H='wallet_number,user_name,kyc_level,trnx_num,trnx_volumn,created_date,last_trnx_time';
+  const names=['Sophea Chan','Dara Kim','Bopha Heng','Raksmey Sok','Chanthy Ros','Visal Lim','Srey Mom','Pisach Ou','Ratana Sin','Bunna Keo','Mealea Tith','Veasna Pov','Kosal Ly','Chanmoly Hak','Vuthy Ang'];
+  const rows=[H];const base=new Date('2021-06-01');
+  for(let i=0;i<100;i++){
+    const vol=i<3?80000+Math.random()*60000:i<10?5000+Math.random()*15000:i<40?200+Math.random()*2500:i<70?10+Math.random()*180:0;
+    const txn=vol===0?0:Math.max(1,Math.floor(vol/(60+Math.random()*150)));const kyc=vol>10000?3:vol>300?2:1;
+    const join=new Date(base.getTime()+Math.random()*3*365*864e5);const lastD=vol===0?120+Math.floor(Math.random()*300):Math.floor(Math.random()*60);
+    rows.push(['855'+String(10000000+Math.floor(Math.random()*89999999)),names[i%names.length],kyc,txn,vol.toFixed(2),join.toISOString().slice(0,10),new Date(Date.now()-lastD*864e5).toISOString().slice(0,10)].join(','));
+  }
+  parseFile('cust',rows.join('\n'));
+}
+function loadSampleBal(){
+  const H='id,phone,create_date,usd_amount,khr_amount';
+  const rows=[H];const base=new Date('2021-06-01');
+  for(let i=0;i<100;i++){
+    const usd=i<5?5000+Math.random()*20000:i<20?500+Math.random()*3000:i<60?10+Math.random()*400:0;
+    const khr=i<5?2000000+Math.random()*8000000:i<30?100000+Math.random()*500000:i<70?5000+Math.random()*50000:0;
+    const join=new Date(base.getTime()+Math.random()*3*365*864e5);
+    rows.push(['USR'+String(i+1).padStart(4,'0'),'855'+String(10000000+Math.floor(Math.random()*89999999)),join.toISOString().slice(0,10),usd.toFixed(2),Math.round(khr)].join(','));
+  }
+  parseFile('bal',rows.join('\n'));
+}
+function loadSampleMerch(){
+  const H='merchant_id,merchant_name,merchant_memo,create_date,wallet_number,category,amount_usd,amount_khr,withdrawal_amount_usd,withdrawal_amount_khr';
+  const names=['Lucky Supermart','Aeon Mall PP','TK Avenue','Grab Cambodia','Wing Money','ABA Bank ATM','PP Night Market','Sovanna Mall','Decathlon KH','Pizza Company','KFC Cambodia','Starbucks PP','BKK Market','Russian Market','Toul Tom Poung'];
+  const cats=['Retail','Food & Beverage','Transport','Financial Services','Entertainment','Health & Beauty','Marketplace'];
+  const rows=[H];const base=new Date('2021-01-01');
+  for(let i=0;i<40;i++){
+    const ausd=i<3?50000+Math.random()*100000:i<10?5000+Math.random()*30000:500+Math.random()*4000;
+    const akhr=(ausd*KHR_RATE*0.3+Math.random()*ausd*KHR_RATE*0.4);
+    const wusd=ausd*(0.3+Math.random()*0.5);const wkhr=akhr*(0.2+Math.random()*0.4);
+    const join=new Date(base.getTime()+Math.random()*3*365*864e5);
+    rows.push(['M'+String(i+1).padStart(3,'0'),names[i%names.length],'KHQR'+String(1000+i),join.toISOString().slice(0,10),'855'+String(10000000+Math.floor(Math.random()*89999999)),cats[i%cats.length],ausd.toFixed(2),Math.round(akhr),wusd.toFixed(2),Math.round(wkhr)].join(','));
+  }
+  parseFile('merch',rows.join('\n'));
+}
+
+// ─── RENDER ALL ───────────────────────────────────────────────────────────────
+function renderAll(){if(CUST.length)renderCustAll();if(BAL.length)renderBalAll();if(MERCH.length)renderMerchAll();if(CUST.length||BAL.length||MERCH.length)renderEco();}
+function renderCustAll(){renderCustOv();renderCustSeg();renderCustKyc();renderCustDorm();renderCustTbl();renderCustGrow();}
+function renderBalAll(){renderBalOv();renderBalTop();}
+function renderMerchAll(){renderMerchOv();renderMerchCat();renderMerchFlow();renderMerchGrow();renderMerchTbl();}
+
+// ─── ECOSYSTEM ────────────────────────────────────────────────────────────────
+function renderEco(){
+  const custVol=CUST.reduce((a,c)=>a+c.txnVol,0);
+  const balUSD=BAL.reduce((a,b)=>a+b.usd,0);const balKHR=BAL.reduce((a,b)=>a+b.khr,0);const balTotal=BAL.reduce((a,b)=>a+b.total,0);
+  const merchIn=MERCH.reduce((a,m)=>a+m.totalIn,0);const merchOut=MERCH.reduce((a,m)=>a+m.totalOut,0);const merchNet=merchIn-merchOut;
+  const ecoTotal=balTotal+merchNet;
+
+  // Report period — per source
+  const sources=[
+    {key:'_cust_date_range', label:'Customer Transactions', color:'#4f8ef7'},
+    {key:'_bal_date_range',  label:'User Balances',         color:'#22d3ee'},
+    {key:'_merch_date_range',label:'Merchants',             color:'#f7a34f'},
+  ];
+  const genDate=document.getElementById('eco-gen-date');
+  if(genDate)genDate.textContent=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  const dateRows=document.getElementById('eco-date-rows');
+  if(dateRows){
+    const chips=sources.map(s=>{
+      const r=window[s.key];
+      if(!r)return `<div style="background:var(--sf3);border-radius:8px;padding:8px 12px;opacity:.4"><div style="font-size:10px;color:var(--mu);margin-bottom:3px">${s.label}</div><div style="font-size:11px;color:var(--mu);font-family:var(--mo)">No data loaded</div></div>`;
+      return `<div style="background:var(--sf3);border-radius:8px;padding:8px 12px;border-left:3px solid ${s.color}"><div style="font-size:10px;color:var(--mu);margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em">${s.label}</div><div style="font-size:12px;font-family:var(--mo);color:var(--tx);font-weight:500">${r.from} <span style="color:var(--mu)">→</span> ${r.to}</div></div>`;
+    });
+    dateRows.innerHTML=chips.join('');
+  }
+  document.getElementById('eco-insight').innerHTML=`Total ecosystem value: <strong>${fU(ecoTotal)}</strong> (user balances + merchant net retention). Merchants have received <strong>${fU(merchIn)}</strong> in total inflow, withdrawing <strong>${fU(merchOut)}</strong> — retaining <strong>${fU(merchNet)}</strong> net. User wallets hold <strong>${fU(balUSD)}</strong> USD + <strong>${fK(balKHR)}</strong> KHR equivalent.`;
+
+  document.getElementById('eco-metrics').innerHTML=[
+    {l:'Total Ecosystem Value',v:fU(ecoTotal),full:fTip(ecoTotal),c:'cg'},
+    {l:'User Wallet Balance',v:fU(balTotal),full:fTip(balTotal),c:'ca'},
+    {l:'Merchant Net Retention',v:fU(merchNet),full:fTip(merchNet),c:'cam'},
+    {l:'Merchant Total Inflow',v:fU(merchIn),full:fTip(merchIn),c:''},
+    {l:'Total Withdrawal',v:fU(merchOut),full:fTip(merchOut),c:'cr'},
+    {l:'Customer Txn Volume',v:fU(custVol),full:fTip(custVol),c:'cp'},
+  ].map(m=>`<div class="mc"><div class="mcl">${m.l}</div><div class="mcv ${m.c||''} tip" data-tip="${m.full}">${m.v}</div></div>`).join('');
+
+  document.getElementById('eco-flow-vis').innerHTML=`
+    <div class="eco-box"><div class="eco-label">User Wallets</div><div class="eco-val ca tip" data-tip="${fTip(balTotal)}">${fU(balTotal)}</div><div style="font-size:11px;color:var(--mu);margin-top:4px">${fmt(BAL.length)} users · USD + KHR</div></div>
+    <div class="eco-arrow">⇄</div>
+    <div class="eco-box" style="border-color:rgba(56,217,169,.3)"><div class="eco-label">U-Pay Ecosystem</div><div class="eco-val cg tip" data-tip="${fTip(ecoTotal)}">${fU(ecoTotal)}</div><div style="font-size:11px;color:var(--mu);margin-top:4px">Total value in platform</div></div>
+    <div class="eco-arrow">⇄</div>
+    <div class="eco-box"><div class="eco-label">Merchants (Net)</div><div class="eco-val cam tip" data-tip="${fTip(merchNet)}">${fU(merchNet)}</div><div style="font-size:11px;color:var(--mu);margin-top:4px">${fmt(MERCH.length)} merchants · KHQR</div></div>`;
+
+  nc('ch-eco-comp',{type:'doughnut',data:{labels:['User Balances','Merchant Net','Merchant Out'],datasets:[{data:[balTotal,Math.max(0,merchNet),merchOut],backgroundColor:['#4f8ef7','#38d9a9','#e05a6b'],borderWidth:2,borderColor:dark?'#131929':'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:true,labels:{color:tc(),font:{size:11}}}}}});
+
+  const currData=[balUSD,balKHR/KHR_RATE,MERCH.reduce((a,m)=>a+m.ausd,0),MERCH.reduce((a,m)=>a+m.akhr,0)/KHR_RATE];
+  nc('ch-eco-curr',{type:'doughnut',data:{labels:['User USD','User KHR (conv.)','Merchant USD','Merchant KHR (conv.)'],datasets:[{data:currData.map(v=>parseFloat(v.toFixed(2))),backgroundColor:['#4f8ef7','#22d3ee','#f7a34f','#a78bfa'],borderWidth:2,borderColor:dark?'#131929':'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:true,labels:{color:tc(),font:{size:10}}}}}});
+
+  // Timeline: combine cust join months + merch join months
+  const byM={};
+  CUST.filter(c=>c.join?.length>=7).forEach(c=>{const m=c.join.slice(0,7);if(!byM[m])byM[m]={cust:0,merch:0};byM[m].cust++;});
+  MERCH.filter(m=>m.join?.length>=7).forEach(m=>{const mo=m.join.slice(0,7);if(!byM[mo])byM[mo]={cust:0,merch:0};byM[mo].merch++;});
+  const ms=Object.keys(byM).sort();
+  if(ms.length){nc('ch-eco-time',{type:'bar',data:{labels:ms,datasets:[{label:'Customers',data:ms.map(m=>byM[m].cust),backgroundColor:'#4f8ef7',borderRadius:2},{label:'Merchants',data:ms.map(m=>byM[m].merch),backgroundColor:'#f7a34f',borderRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:tc(),font:{size:11}}}},scales:{x:{ticks:{color:tc(),font:{size:9},maxRotation:35},grid:{display:false},stacked:true},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true,stacked:true}}}});}
+}
+
+// ─── CUSTOMER OVERVIEW ────────────────────────────────────────────────────────
+function renderCustOv(){
+  const n=CUST.length;const vols=CUST.map(c=>c.txnVol);const total=vols.reduce((a,b)=>a+b,0);
+  const sorted=[...vols].sort((a,b)=>a-b);const median=sorted[Math.floor(n/2)];
+  const zeros=CUST.filter(c=>c.txnVol===0).length;const top10n=Math.max(1,Math.floor(n*.1));
+  const top10pct=total>0?Math.round(sorted.slice(-top10n).reduce((a,b)=>a+b,0)/total*100):0;
+  const totalTxn=CUST.reduce((a,c)=>a+c.txnNum,0);
+  document.getElementById('cov-sub').textContent=`${fmt(n)} customers · ${new Date().toLocaleDateString()}`;
+  document.getElementById('cov-ins').innerHTML=`<strong>${fmt(n)}</strong> customers · total txn volume <strong>${fU(total)}</strong>. Top 10% hold <strong>${top10pct}%</strong> of volume. <strong>${fmt(zeros)}</strong> (${fP(zeros/n*100)}) have zero activity.`;
+  document.getElementById('cov-metrics').innerHTML=[
+    {l:'Total Customers',v:fmt(n),c:'ca'},
+    {l:'Total Txn Volume',v:fU(total),full:fTip(total),c:'cg'},
+    {l:'Avg Volume/User',v:fU(total/n),full:fTip(total/n),c:''},
+    {l:'Median Volume',v:fU(median),full:fTip(median),c:''},
+    {l:'Total Transactions',v:fmt(totalTxn),c:''},
+    {l:'Avg Txn/User',v:fmt(totalTxn/n,1),c:''},
+    {l:'Zero Activity',v:fmt(zeros),s:fP(zeros/n*100)+' of base',c:'cr',b:zeros/n,bc:'#e05a6b'},
+    {l:'Top 10% Concentration',v:top10pct+'%',c:'cam',b:top10pct/100,bc:'#f7a34f'},
+  ].map(m=>`<div class="mc"><div class="mcl">${m.l}</div><div class="mcv ${m.c||''} ${m.full?'tip':''}" ${m.full?`data-tip="${m.full}"`:''} style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.v}</div>${m.s?`<div class="mcs">${m.s}</div>`:''
+  }${m.b!==undefined?`<div class="mcb"><div class="mcbf" style="width:${Math.round(m.b*100)}%;background:${m.bc}"></div></div>`:''}</div>`).join('');
+
+  const tc2=TNMS.map(t=>CUST.filter(c=>tierOf(c.txnVol)===t).length);
+  document.getElementById('leg-ctiers').innerHTML=TNMS.map((t,i)=>`<div class="li"><div class="ld" style="background:${TCLR[i]}"></div>${t}: <strong style="margin-left:2px">${tc2[i]}</strong></div>`).join('');
+  nc('ch-ctiers',{type:'doughnut',data:{labels:TNMS,datasets:[{data:tc2,backgroundColor:TCLR,borderWidth:2,borderColor:dark?'#131929':'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false}}}});
+
+  const step=Math.max(1,Math.floor(n/30));const pl=[],pd=[];
+  for(let i=step;i<=n;i+=step){pl.push(Math.round(i/n*100)+'%');pd.push(total>0?parseFloat((sorted.slice(n-i).reduce((a,b)=>a+b,0)/total*100).toFixed(1)):0);}
+  nc('ch-cpareto',{type:'line',data:{labels:pl,datasets:[{data:pd,borderColor:'#e05a6b',backgroundColor:'rgba(224,90,107,.07)',fill:true,tension:.4,pointRadius:0,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc(),font:{size:10}},grid:{color:gc()}},y:{min:0,max:100,ticks:{color:tc(),callback:v=>v+'%'},grid:{color:gc()}}}}});
+
+  const nz=vols.filter(b=>b>0);
+  if(nz.length){const mx=Math.max(...nz);const bins=12;const bs=mx/bins;const hl=[],hd=[];
+  for(let i=0;i<bins;i++){hl.push('$'+fmt(i*bs));hd.push(nz.filter(b=>b>=i*bs&&b<(i+1)*bs).length);}
+  nc('ch-chist',{type:'bar',data:{labels:hl,datasets:[{data:hd,backgroundColor:'#4f8ef7',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc(),font:{size:9},maxRotation:35,autoSkip:false},grid:{display:false}},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true}}}});}
+}
+
+// ─── CUSTOMER SEGMENTS ────────────────────────────────────────────────────────
+function renderCustSeg(){
+  if(!CUST.length)return;
+  const[t1,t2,t3]=getTiers();const n=CUST.length;const total=CUST.reduce((a,c)=>a+c.txnVol,0);
+  const tiers=TNMS.map((t,i)=>{const g=CUST.filter(c=>tierOf(c.txnVol)===t);const vol=g.reduce((a,c)=>a+c.txnVol,0);const txn=g.reduce((a,c)=>a+c.txnNum,0);return{name:t,color:TCLR[i],count:g.length,vol,txn,avgVol:g.length?vol/g.length:0,avgTxn:g.length?txn/g.length:0,pctU:n?g.length/n*100:0,pctV:total?vol/total*100:0};});
+  const whale=tiers.find(t=>t.name==='Whale');const zero=tiers.find(t=>t.name==='Zero');
+  document.getElementById('cseg-ins').innerHTML=`<strong>Whale</strong>: ${whale?.count||0} users (${fP(whale?.pctU||0)}) = ${fP(whale?.pctV||0)} of volume. <strong>Zero segment</strong>: ${zero?.count||0} inactive users. Thresholds: &lt;$${fmt(t1)} / &lt;$${fmt(t2)} / &lt;$${fmt(t3)}.`;
+  nc('ch-csu',{type:'bar',data:{labels:TNMS,datasets:[{data:tiers.map(t=>t.count),backgroundColor:TCLR,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc()},grid:{display:false}},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true}}}});
+  nc('ch-csv',{type:'bar',data:{labels:TNMS,datasets:[{data:tiers.map(t=>t.vol),backgroundColor:TCLR,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc()},grid:{display:false}},y:{ticks:{color:tc(),callback:v=>'$'+fmt(v)},grid:{color:gc()},beginAtZero:true}}}});
+  nc('ch-csavg',{type:'bar',data:{labels:TNMS,datasets:[{data:tiers.map(t=>parseFloat(t.avgTxn.toFixed(1))),backgroundColor:TCLR,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc()},grid:{display:false}},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true}}}});
+  const pc=t=>({Zero:'pgr',Low:'pb',Mid:'pg2',High:'pa',Whale:'pr'}[t]||'pgr');
+  document.getElementById('cseg-tbl').innerHTML=`<table><thead><tr><th>Segment</th><th>Users</th><th>% Users</th><th>Total Volume</th><th>% Volume</th><th>Avg Volume</th><th>Avg Txn Count</th><th>Share</th></tr></thead><tbody>${tiers.map(t=>`<tr><td><span class="pill ${pc(t.name)}">${t.name}</span></td><td class="mono">${fmt(t.count)}</td><td>${fP(t.pctU)}</td><td class="mono">${fU(t.vol)}</td><td>${fP(t.pctV)}</td><td class="mono">${fU(t.avgVol)}</td><td class="mono">${fmt(t.avgTxn,1)}</td><td style="min-width:100px"><div class="prog"><div class="pf" style="width:${t.pctV.toFixed(1)}%;background:${t.color}"></div></div></td></tr>`).join('')}</tbody></table>`;
+}
+
+// ─── CUSTOMER KYC ────────────────────────────────────────────────────────────
+function renderCustKyc(){
+  if(!CUST.length)return;
+  const kC=['#f7a34f','#4f8ef7','#38d9a9'];const n=CUST.length;
+  const kG=['1','2','3','4'].map(k=>CUST.filter(c=>String(c.kyc)===k));
+  const kCts=kG.map(g=>g.length);const kVols=kG.map(g=>g.reduce((a,c)=>a+c.txnVol,0));const kAvgs=kG.map((g,i)=>g.length?kVols[i]/g.length:0);
+  const unknown=CUST.filter(c=>!['1','2','3','4'].includes(String(c.kyc))).length;
+  const kyc2med=kG[1].length?[...kG[1].map(c=>c.txnVol)].sort((a,b)=>a-b)[Math.floor(kG[1].length/2)]:100;
+  const upgCands=[...kG[0],...kG[3]].filter(c=>c.txnVol>=kyc2med).sort((a,b)=>b.txnVol-a.txnVol);
+  document.getElementById('ckyc-ins').innerHTML=`KYC Full customers avg ${fU(kAvgs[2])} volume vs KYC Basic avg ${fU(kAvgs[0])}. <strong>${upgCands.length}</strong> KYC Basic customers are transacting at higher levels — prime upgrade targets.`;
+  document.getElementById('ckyc-metrics').innerHTML=[
+    {l:'KYC Basic',v:fmt(kCts[0]),s:fP(kCts[0]/n*100)+' of base',c:'cam'},{l:'KYC Partial',v:fmt(kCts[1]),s:fP(kCts[1]/n*100)+' of base',c:'ca'},
+    {l:'KYC Full',v:fmt(kCts[2]),s:fP(kCts[2]/n*100)+' verified',c:'cg'},{l:'KYC Student',v:fmt(kCts[3]||0),s:kCts[3]?fP(kCts[3]/n*100)+' of base':'',c:'cp'},
+    {l:'Upgrade Candidates',v:fmt(upgCands.length),c:'cp'},{l:'Avg Vol Basic',v:fU(kAvgs[0]),c:''},{l:'Avg Vol Full',v:fU(kAvgs[2]),c:'cg'},{l:'Unknown KYC',v:fmt(unknown),c:'cr'},
+  ].map(m=>`<div class="mc"><div class="mcl">${m.l}</div><div class="mcv ${m.c||''}">${m.v}</div>${m.s?`<div class="mcs">${m.s}</div>`:''}</div>`).join('');
+  nc('ch-kd',{type:'doughnut',data:{labels:['KYC Basic','KYC Partial','KYC Full','KYC Student','Unknown'],datasets:[{data:[...kCts,unknown],backgroundColor:['#f7a34f','#4f8ef7','#38d9a9','#a78bfa','#7a8599'],borderWidth:2,borderColor:dark?'#131929':'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:true,labels:{color:tc(),font:{size:11}}}}}});
+  nc('ch-kv',{type:'bar',data:{labels:['KYC Basic','KYC Partial','KYC Full','KYC Student'],datasets:[{data:kAvgs.map(v=>parseFloat(v.toFixed(2))),backgroundColor:kC,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc()},grid:{display:false}},y:{ticks:{color:tc(),callback:v=>'$'+fmt(v)},grid:{color:gc()},beginAtZero:true}}}});
+  document.getElementById('kyc-funnel').innerHTML=['KYC Basic','KYC Partial','KYC Full','KYC Student'].map((k,i)=>{const pct=n?kCts[i]/n*100:0;return`<div class="fr"><div class="fl">${k}</div><div class="fbw"><div class="fb" style="width:${pct.toFixed(1)}%;background:${kC[i]}">${fmt(kCts[i])} users</div></div><div class="fp">${fP(pct)}</div></div>`;}).join('');
+  document.getElementById('kyc-up-tbl').innerHTML=upgCands.length?`<table><thead><tr><th>Wallet</th><th>Name</th><th>Txn Volume</th><th>Txn Count</th><th>KYC</th><th>Score</th></tr></thead><tbody>${upgCands.slice(0,30).map(c=>`<tr><td class="mono">${c.wallet||c.id}</td><td>${c.name||'—'}</td><td class="mono cg">${fU(c.txnVol)}</td><td class="mono">${fmt(c.txnNum)}</td><td><span class="pill ${kycPillClass(c.kyc)}">${kycLabel(c.kyc)}</span></td><td><div class="sw2"><div class="sb2"><div class="sf2x" style="width:${c.score}%;background:#a78bfa"></div></div><span class="mono" style="font-size:11px;width:28px;text-align:right">${c.score}</span></div></td></tr>`).join('')}</tbody></table>`:'<div style="text-align:center;padding:24px;color:var(--mu)">No upgrade candidates found.</div>';
+}
+
+// ─── DORMANT ──────────────────────────────────────────────────────────────────
+function renderCustDorm(){
+  if(!CUST.length)return;
+  const dorm=CUST.filter(c=>c.txnVol===0||String(c.status).toLowerCase().includes('dormant')||String(c.status).toLowerCase().includes('inactive'));
+  const zV=CUST.filter(c=>c.txnVol===0).length;const dS=CUST.filter(c=>String(c.status).toLowerCase().includes('dormant')).length;const iS=CUST.filter(c=>String(c.status).toLowerCase().includes('inactive')).length;const n=CUST.length;
+  document.getElementById('dorm-ins').innerHTML=`<strong>${fmt(dorm.length)}</strong> (${fP(dorm.length/n*100)}) dormant accounts. <strong>${dorm.filter(c=>['2','3'].includes(String(c.kyc))).length}</strong> are KYC Partial/Full/Student — highest-priority reactivation targets.`;
+  document.getElementById('dorm-metrics').innerHTML=[
+    {l:'Total at-risk',v:fmt(dorm.length),s:fP(dorm.length/n*100)+' of base',c:'cr'},{l:'Zero volume',v:fmt(zV),c:'cam'},
+    {l:'Dormant status',v:fmt(dS),c:'cam'},{l:'Inactive status',v:fmt(iS),c:'cr'},
+    {l:'KYC Partial/Full/Student dormant',v:fmt(dorm.filter(c=>['2','3','4'].includes(String(c.kyc))).length),s:'High priority',c:'cp'},
+    {l:'Score ≥ 60',v:fmt(dorm.filter(c=>c.score>=60).length),s:'Worth targeting',c:'cg'},
+  ].map(m=>`<div class="mc"><div class="mcl">${m.l}</div><div class="mcv ${m.c||''}">${m.v}</div>${m.s?`<div class="mcs">${m.s}</div>`:''}</div>`).join('');
+  nc('ch-dorm',{type:'doughnut',data:{labels:['Zero Volume','Dormant','Inactive'],datasets:[{data:[zV,dS,iS],backgroundColor:['#7a8599','#f7a34f','#e05a6b'],borderWidth:2,borderColor:dark?'#131929':'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{display:true,labels:{color:tc(),font:{size:11}}}}}});
+  const sB=[0,20,40,60,80,100];const sC=sB.slice(0,-1).map((lo,i)=>dorm.filter(c=>c.score>=lo&&c.score<sB[i+1]).length);
+  nc('ch-dsc',{type:'bar',data:{labels:['0–20','20–40','40–60','60–80','80–100'],datasets:[{data:sC,backgroundColor:['#7a8599','#7a8599','#f7a34f','#4f8ef7','#38d9a9'],borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc()},grid:{display:false}},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true}}}});
+  renderDormTbl();
+}
+function renderDormTbl(){
+  if(!CUST.length)return;
+  const flt=document.getElementById('dorm-f')?.value||'all';const srt=document.getElementById('dorm-s')?.value||'score';
+  let d=CUST.filter(c=>c.txnVol===0||String(c.status).toLowerCase().includes('dormant')||String(c.status).toLowerCase().includes('inactive'));
+  if(flt==='zero')d=d.filter(c=>c.txnVol===0);
+  else if(flt==='kyc23')d=d.filter(c=>['2','3','4'].includes(String(c.kyc)));
+  else if(flt==='hi')d=d.filter(c=>c.score>=60);
+  d.sort((a,b)=>srt==='txnVol'?b.txnVol-a.txnVol:srt==='kyc'?Number(b.kyc)-Number(a.kyc):b.score-a.score);
+  const kp=c=>c.kyc?`<span class="pill ${kycPillClass(c.kyc)}">${kycLabel(c.kyc)}</span>`:'—';
+  document.getElementById('dorm-tbl').innerHTML=d.length?`<table><thead><tr><th>Wallet</th><th>Name</th><th>KYC</th><th>Past Volume</th><th>Txn Count</th><th>Last Activity</th><th>Reactivation Score</th></tr></thead><tbody>${d.slice(0,80).map(c=>`<tr><td class="mono">${c.wallet||c.id}</td><td>${c.name||'—'}</td><td>${kp(c)}</td><td class="mono">${fU(c.txnVol)}</td><td class="mono">${fmt(c.txnNum)}</td><td class="mono" style="font-size:11px;color:var(--mu)">${c.last||'—'}</td><td><div class="sw2"><div class="sb2"><div class="sf2x" style="width:${c.score}%;background:${c.score>=60?'#38d9a9':c.score>=40?'#4f8ef7':'#e05a6b'}"></div></div><span class="mono" style="font-size:11px;width:28px;text-align:right">${c.score}</span></div></td></tr>`).join('')}</tbody></table>`:'<div style="text-align:center;padding:24px;color:var(--mu)">No results.</div>';
+}
+
+// ─── CUSTOMER TABLE ───────────────────────────────────────────────────────────
+function renderCustTbl(){
+  if(!CUST.length)return;
+  const seg=document.getElementById('ct-seg')?.value||'all';const kyc=document.getElementById('ct-kyc')?.value||'all';const q=(document.getElementById('ct-q')?.value||'').toLowerCase();
+  let F=CUST.filter(c=>{if(seg!=='all'&&tierOf(c.txnVol)!==seg)return false;if(kyc!=='all'&&String(c.kyc)!==kyc)return false;if(q&&!c.wallet?.toLowerCase().includes(q)&&!c.name?.toLowerCase().includes(q))return false;return true;});
+  document.getElementById('ct-lbl').textContent=`Showing ${Math.min(PAGE,F.length-cpg*PAGE)} of ${fmt(F.length)} customers`;
+  const pg=F.slice(cpg*PAGE,(cpg+1)*PAGE);
+  const kp=c=>c.kyc?`<span class="pill ${kycPillClass(c.kyc)}">${kycLabel(c.kyc)}</span>`:'—';
+  const tp=t=>({Zero:'pgr',Low:'pb',Mid:'pg2',High:'pa',Whale:'pr'}[t]||'pgr');
+  document.getElementById('ct-tbl').innerHTML=`<table><thead><tr><th onclick="sortC('wallet')">Wallet</th><th onclick="sortC('name')">Name</th><th onclick="sortC('kyc')">KYC</th><th onclick="sortC('txnVol')">Txn Volume</th><th onclick="sortC('txnNum')">Txn Count</th><th>Segment</th><th onclick="sortC('score')">Score</th><th onclick="sortC('last')">Last Activity</th></tr></thead><tbody>${pg.map(c=>{const t=tierOf(c.txnVol);return`<tr><td class="mono">${c.wallet||c.id}</td><td>${c.name||'—'}</td><td>${kp(c)}</td><td class="mono cg">${fU(c.txnVol)}</td><td class="mono">${fmt(c.txnNum)}</td><td><span class="pill ${tp(t)}">${t}</span></td><td class="mono" style="font-size:11px">${c.score}</td><td class="mono" style="font-size:11px;color:var(--mu)">${c.last||'—'}</td></tr>`;}).join('')}</tbody></table>`;
+  const pages=Math.ceil(F.length/PAGE);document.getElementById('ct-pages').innerHTML=Array.from({length:Math.min(pages,10)},(_,i)=>`<button class="btn btng btnsm" style="${i===cpg?'border-color:var(--ac);color:var(--ac)':''}" onclick="cpg=${i};renderCustTbl()">${i+1}</button>`).join('');
+}
+function sortC(col){if(scol===col)sdir*=-1;else{scol=col;sdir=-1;}CUST.sort((a,b)=>{const v=a[col],w=b[col];return typeof v==='string'?(v||'').localeCompare(w||'')*sdir:(Number(v||0)-Number(w||0))*sdir;});cpg=0;renderCustTbl();}
+
+// ─── CUSTOMER GROWTH ─────────────────────────────────────────────────────────
+function renderCustGrow(){
+  if(!CUST.length)return;
+  const hasJ=CUST.some(c=>c.join);const hasL=CUST.some(c=>c.last);
+  if(hasJ){
+    const bm={};CUST.filter(c=>c.join?.length>=7).forEach(c=>{const d=c.join.slice(0,7);bm[d]=(bm[d]||0)+1;});
+    const months=Object.keys(bm).sort();const counts=months.map(m=>bm[m]);const cumul=counts.reduce((acc,v,i)=>{acc.push((acc[i-1]||0)+v);return acc;},[]);const avg=counts.reduce((a,b)=>a+b,0)/counts.length;
+    document.getElementById('cgrow-ins').innerHTML=`${months.length} months of data. Avg <strong>${fmt(avg,1)}</strong> new customers/month. Best: <strong>${months[counts.indexOf(Math.max(...counts))]}</strong> with ${Math.max(...counts)} new users.`;
+    document.getElementById('cgrow-metrics').innerHTML=[{l:'Months of data',v:months.length},{l:'Avg new/month',v:fmt(avg,1),c:'ca'},{l:'Best month',v:fmt(Math.max(...counts)),c:'cg'},{l:'Total',v:fmt(CUST.length)}].map(m=>`<div class="mc"><div class="mcl">${m.l}</div><div class="mcv ${m.c||''}">${m.v}</div></div>`).join('');
+    nc('ch-cgrow',{type:'bar',data:{labels:months,datasets:[{data:counts,backgroundColor:'#4f8ef7',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc(),font:{size:9},maxRotation:35},grid:{display:false}},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true}}}});
+    nc('ch-ccum',{type:'line',data:{labels:months,datasets:[{data:cumul,borderColor:'#38d9a9',backgroundColor:'rgba(56,217,169,.07)',fill:true,tension:.4,pointRadius:0,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc(),font:{size:9},maxRotation:35},grid:{display:false}},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true}}}});
+  }
+  if(hasL){const mau={};CUST.filter(c=>c.last?.length>=7).forEach(c=>{const d=c.last.slice(0,7);mau[d]=(mau[d]||0)+1;});const mm=Object.keys(mau).sort();nc('ch-cmau',{type:'line',data:{labels:mm,datasets:[{data:mm.map(m=>mau[m]),borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,.07)',fill:true,tension:.4,pointRadius:0,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc(),font:{size:9},maxRotation:35},grid:{display:false}},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true}}}});}
+}
+
+// ─── BALANCE OVERVIEW ─────────────────────────────────────────────────────────
+function setCurr(v,el){currView=v;document.querySelectorAll('.ctb').forEach(b=>b.classList.remove('active'));el.classList.add('active');renderBalOv();}
+
+function renderBalOv(){
+  if(!BAL.length)return;
+  const n=BAL.length;
+  const totalUSD=BAL.reduce((a,b)=>a+b.usd,0);const totalKHR=BAL.reduce((a,b)=>a+b.khr,0);const totalAll=BAL.reduce((a,b)=>a+b.total,0);
+  const usdOnly=BAL.filter(b=>b.usd>0&&b.khr===0).length;const khrOnly=BAL.filter(b=>b.khr>0&&b.usd===0).length;const both=BAL.filter(b=>b.usd>0&&b.khr>0).length;const none=BAL.filter(b=>b.usd===0&&b.khr===0).length;
+  const getV=b=>currView==='usd'?b.usd:currView==='khr'?b.khr:b.total;
+  const vals=BAL.map(b=>getV(b));const totalV=vals.reduce((a,b)=>a+b,0);const sorted=[...vals].sort((a,b)=>a-b);const median=sorted[Math.floor(n/2)];
+  document.getElementById('bal-tier-sub').textContent=currView==='usd'?'By USD balance':currView==='khr'?'By KHR balance (KHR)':'By total (USD equiv.)';
+  document.getElementById('bal-ins').innerHTML=`Users hold <strong>${fU(totalUSD)}</strong> USD + <strong>${fK(totalKHR)}</strong> KHR (equiv. <strong>${fU(khrToUsd(totalKHR))}</strong> USD). Total ecosystem user balance: <strong>${fU(totalAll)}</strong> USD equivalent. <strong>${none}</strong> users have zero balance in both currencies.`;
+  document.getElementById('bal-metrics').innerHTML=[
+    {l:'Total USD Balance',v:fU(totalUSD),full:fTip(totalUSD),c:'ca'},
+    {l:'Total KHR Balance',v:fK(totalKHR),full:fKFull(totalKHR),c:'cc6'},
+    {l:'Total (USD equiv.)',v:fU(totalAll),full:fTip(totalAll),c:'cg'},
+    {l:'Avg Balance/User',v:fU(totalAll/n),full:fTip(totalAll/n),c:''},
+    {l:'Median Balance',v:fU(median),full:fTip(median),c:''},
+    {l:'USD only holders',v:fmt(usdOnly),s:fP(usdOnly/n*100),c:''},
+    {l:'KHR only holders',v:fmt(khrOnly),s:fP(khrOnly/n*100),c:'cc6'},
+    {l:'Zero balance',v:fmt(none),s:fP(none/n*100),c:'cr'},
+  ].map(m=>`<div class="mc"><div class="mcl">${m.l}</div><div class="mcv ${m.c||''} ${m.full?'tip':''}" ${m.full?`data-tip="${m.full}"`:''} style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.v}</div>${m.s?`<div class="mcs">${m.s}</div>`:''}</div>`).join('');
+
+  const tc2=TNMS.map(t=>BAL.filter(b=>tierOf(getV(b))===t).length);
+  document.getElementById('leg-btiers').innerHTML=TNMS.map((t,i)=>`<div class="li"><div class="ld" style="background:${TCLR[i]}"></div>${t}: <strong style="margin-left:2px">${tc2[i]}</strong></div>`).join('');
+  nc('ch-btiers',{type:'doughnut',data:{labels:TNMS,datasets:[{data:tc2,backgroundColor:TCLR,borderWidth:2,borderColor:dark?'#131929':'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false}}}});
+  nc('ch-bcurr',{type:'doughnut',data:{labels:['USD only','KHR only','Both','Zero'],datasets:[{data:[usdOnly,khrOnly,both,none],backgroundColor:['#4f8ef7','#22d3ee','#38d9a9','#7a8599'],borderWidth:2,borderColor:dark?'#131929':'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:true,labels:{color:tc(),font:{size:11}}}}}});
+
+  const nz=vals.filter(v=>v>0);
+  if(nz.length){const mx=Math.max(...nz);const bins=10;const bs=mx/bins;const hl=[],hd=[];
+  for(let i=0;i<bins;i++){hl.push(currView==='khr'?fK(i*bs):'$'+fmt(i*bs));hd.push(nz.filter(v=>v>=i*bs&&v<(i+1)*bs).length);}
+  nc('ch-bhist',{type:'bar',data:{labels:hl,datasets:[{data:hd,backgroundColor:'#22d3ee',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc(),font:{size:9},maxRotation:35,autoSkip:false},grid:{display:false}},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true}}}});}
+}
+
+// ─── BALANCE TOP ──────────────────────────────────────────────────────────────
+function renderBalTop(){
+  if(!BAL.length)return;
+  const srt=document.getElementById('bt-sort')?.value||'total';
+  const sorted=[...BAL].sort((a,b)=>(b[srt]||0)-(a[srt]||0));const top20=sorted.slice(0,20);
+  nc('ch-btop',{type:'bar',data:{labels:top20.map(b=>b.phone||b.id),datasets:[{label:'USD',data:top20.map(b=>b.usd),backgroundColor:'#4f8ef7',borderRadius:3},{label:'KHR (USD equiv.)',data:top20.map(b=>khrToUsd(b.khr)),backgroundColor:'#22d3ee',borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:tc(),font:{size:11}}}},scales:{x:{ticks:{color:tc(),callback:v=>'$'+fmt(v)},grid:{color:gc()},stacked:true},y:{ticks:{color:tc(),font:{size:10}},grid:{display:false},stacked:true}}}});
+  const total=BAL.reduce((a,b)=>a+b.total,0);
+  document.getElementById('bt-tbl').innerHTML=`<table><thead><tr><th>#</th><th>ID / Phone</th><th>USD Balance</th><th>KHR Balance</th><th>Total (USD equiv.)</th><th>% of Total</th></tr></thead><tbody>${sorted.slice(0,50).map((b,i)=>`<tr><td class="mono" style="color:var(--mu)">${i+1}</td><td class="mono">${b.phone||b.id}</td><td class="mono ca">${fU(b.usd)}</td><td class="mono cc6">${fK(b.khr)}</td><td class="mono cg">${fU(b.total)}</td><td>${fP(total?b.total/total*100:0)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ─── MERCHANT OVERVIEW ────────────────────────────────────────────────────────
+function renderMerchOv(){
+  if(!MERCH.length)return;
+  const n=MERCH.length;const totalIn=MERCH.reduce((a,m)=>a+m.totalIn,0);const totalOut=MERCH.reduce((a,m)=>a+m.totalOut,0);const net=totalIn-totalOut;
+  const totalUSD=MERCH.reduce((a,m)=>a+m.ausd,0);const totalKHR=MERCH.reduce((a,m)=>a+m.akhr,0);
+  document.getElementById('mov-ins').innerHTML=`<strong>${fmt(n)}</strong> merchants in ecosystem. Total inflow: <strong>${fU(totalIn)}</strong> (USD equiv.). Total withdrawn: <strong>${fU(totalOut)}</strong>. Net retained in platform: <strong>${fU(net)}</strong>. Average withdrawal rate: <strong>${fP(totalIn>0?totalOut/totalIn*100:0)}</strong>.`;
+  document.getElementById('mov-metrics').innerHTML=[
+    {l:'Total Merchants',v:fmt(n),c:'cam'},
+    {l:'Total Inflow',v:fU(totalIn),full:fTip(totalIn),c:'cg'},
+    {l:'Total Withdrawal',v:fU(totalOut),full:fTip(totalOut),c:'cr'},
+    {l:'Net Retention',v:fU(net),full:fTip(net),c:net>=0?'cg':'cr'},
+    {l:'USD Inflow',v:fU(totalUSD),full:fTip(totalUSD),c:'ca'},
+    {l:'KHR Inflow',v:fK(totalKHR),full:fKFull(totalKHR),c:'cc6'},
+    {l:'Avg Inflow/Merchant',v:fU(totalIn/n),full:fTip(totalIn/n),c:''},
+    {l:'Avg WD Rate',v:fP(totalIn>0?totalOut/totalIn*100:0),c:'cam'},
+  ].map(m=>`<div class="mc"><div class="mcl">${m.l}</div><div class="mcv ${m.c||''} ${m.full?'tip':''}" ${m.full?`data-tip="${m.full}"`:''} style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.v}</div></div>`).join('');
+
+  // Top merchant chart — respects scale mode and show-N setting
+  const showN=document.getElementById('merch-show-n')?.value||'20';
+  const sortedM=[...MERCH].sort((a,b)=>b.totalIn-a.totalIn);
+  const displayM=showN==='all'?sortedM:sortedM.slice(0,parseInt(showN));
+  const totalMIn=MERCH.reduce((a,m)=>a+m.totalIn,0);
+
+  let chartData,xScaleOpts,tooltipCb;
+  if(merchScale==='pct'){
+    chartData=displayM.map(m=>totalMIn>0?parseFloat((m.totalIn/totalMIn*100).toFixed(2)):0);
+    xScaleOpts={ticks:{color:tc(),callback:v=>v+'%'},grid:{color:gc()}};
+    tooltipCb={callbacks:{label:ctx=>`${ctx.parsed.x.toFixed(2)}% of total inflow (${fUFull(displayM[ctx.dataIndex].totalIn)})`}};
+  } else if(merchScale==='log'){
+    chartData=displayM.map(m=>m.totalIn>0?m.totalIn:0.01);
+    xScaleOpts={type:'logarithmic',ticks:{color:tc(),callback:v=>{if(v===0)return'$0';const a=Math.abs(v);if(a>=1e9)return'$'+(a/1e9).toFixed(1)+'B';if(a>=1e6)return'$'+(a/1e6).toFixed(1)+'M';if(a>=1e3)return'$'+(a/1e3).toFixed(0)+'K';return'$'+a;}},grid:{color:gc()}};
+    tooltipCb={callbacks:{label:ctx=>`Inflow: ${fUFull(displayM[ctx.dataIndex].totalIn)}`}};
+  } else {
+    chartData=displayM.map(m=>m.totalIn);
+    xScaleOpts={ticks:{color:tc(),callback:v=>'$'+fmt(v)},grid:{color:gc()}};
+    tooltipCb={callbacks:{label:ctx=>`Inflow: ${fUFull(displayM[ctx.dataIndex].totalIn)}`}};
+  }
+  // Dynamic height: at least 28px per merchant
+  const chartH=Math.max(280,displayM.length*28+60);
+  const chMtop=document.getElementById('ch-mtop');
+  if(chMtop)chMtop.parentElement.style.height=chartH+'px';
+  nc('ch-mtop',{type:'bar',data:{labels:displayM.map(m=>m.name||m.id),datasets:[{data:chartData,backgroundColor:displayM.map((_,i)=>CATCLR[i%CATCLR.length]),borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:tooltipCb},scales:{x:xScaleOpts,y:{ticks:{color:tc(),font:{size:Math.max(9,12-Math.floor(displayM.length/20))}},grid:{display:false}}}}});
+
+  // Inflow vs withdrawal — top 15 by inflow
+  const top15=[...MERCH].sort((a,b)=>b.totalIn-a.totalIn).slice(0,15);
+  nc('ch-mnet',{type:'bar',data:{labels:top15.map(m=>m.name||m.id),datasets:[{label:'Inflow',data:top15.map(m=>m.totalIn),backgroundColor:'#38d9a9',borderRadius:3},{label:'Withdrawal',data:top15.map(m=>-m.totalOut),backgroundColor:'#e05a6b',borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:tc(),font:{size:11}}},tooltip:{callbacks:{label:ctx=>{const m=top15[ctx.dataIndex];return ctx.datasetIndex===0?`Inflow: ${fUFull(m.totalIn)}`:`Withdrawal: ${fUFull(m.totalOut)}`;},}}},scales:{x:{ticks:{color:tc(),callback:v=>{const a=Math.abs(v);if(a>=1e9)return(v<0?'-':'')+'$'+(a/1e9).toFixed(1)+'B';if(a>=1e6)return(v<0?'-':'')+'$'+(a/1e6).toFixed(1)+'M';return(v<0?'-':'')+'$'+fmt(a);}},grid:{color:gc()}},y:{ticks:{color:tc(),font:{size:10}},grid:{display:false}}}}});
+
+  // Currency split — all merchants
+  nc('ch-mcurr',{type:'bar',data:{labels:sortedM.slice(0,20).map(m=>m.name||m.id),datasets:[{label:'USD',data:sortedM.slice(0,20).map(m=>m.ausd),backgroundColor:'#4f8ef7',borderRadius:2},{label:'KHR (USD equiv.)',data:sortedM.slice(0,20).map(m=>khrToUsd(m.akhr)),backgroundColor:'#22d3ee',borderRadius:2}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:tc(),font:{size:11}}},tooltip:{callbacks:{label:ctx=>{const m=sortedM.slice(0,20)[ctx.dataIndex];return ctx.datasetIndex===0?`USD: ${fUFull(m.ausd)}`:`KHR: ${fKFull(m.akhr)} (≈${fUFull(khrToUsd(m.akhr))})`;}}},},scales:{x:{ticks:{color:tc(),callback:v=>{const a=Math.abs(v);if(a>=1e9)return'$'+(a/1e9).toFixed(1)+'B';if(a>=1e6)return'$'+(a/1e6).toFixed(1)+'M';return'$'+fmt(a);}},grid:{color:gc()},stacked:true},y:{ticks:{color:tc(),font:{size:10}},grid:{display:false},stacked:true}}}});
+}
+
+// ─── MERCHANT CATEGORIES ──────────────────────────────────────────────────────
+function renderMerchCat(){
+  if(!MERCH.length)return;
+  const cats=[...new Set(MERCH.map(m=>m.cat))].sort();
+  const catData=cats.map((cat,i)=>{const g=MERCH.filter(m=>m.cat===cat);const vol=g.reduce((a,m)=>a+m.totalIn,0);return{cat,color:CATCLR[i%CATCLR.length],count:g.length,vol,avg:g.length?vol/g.length:0,wd:g.reduce((a,m)=>a+m.totalOut,0)};});
+  catData.sort((a,b)=>b.vol-a.vol);
+  const topCat=catData[0];document.getElementById('mcat-ins').innerHTML=`<strong>${cats.length}</strong> merchant categories. Top category: <strong>${topCat?.cat}</strong> with ${fU(topCat?.vol||0)} total inflow. Spread across ${fmt(MERCH.length)} merchants.`;
+  nc('ch-mcat',{type:'bar',data:{labels:catData.map(c=>c.cat),datasets:[{data:catData.map(c=>parseFloat(c.vol.toFixed(2))),backgroundColor:catData.map(c=>c.color),borderRadius:5}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc(),callback:v=>'$'+fmt(v)},grid:{color:gc()}},y:{ticks:{color:tc(),font:{size:11}},grid:{display:false}}}}});
+  nc('ch-mcatc',{type:'doughnut',data:{labels:catData.map(c=>c.cat),datasets:[{data:catData.map(c=>c.count),backgroundColor:catData.map(c=>c.color),borderWidth:2,borderColor:dark?'#131929':'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'55%',plugins:{legend:{display:true,labels:{color:tc(),font:{size:10}}}}}});
+  nc('ch-mcata',{type:'bar',data:{labels:catData.map(c=>c.cat),datasets:[{data:catData.map(c=>parseFloat(c.avg.toFixed(2))),backgroundColor:catData.map(c=>c.color),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc(),font:{size:10},maxRotation:30},grid:{display:false}},y:{ticks:{color:tc(),callback:v=>'$'+fmt(v)},grid:{color:gc()},beginAtZero:true}}}});
+  const total=MERCH.reduce((a,m)=>a+m.totalIn,0);
+  document.getElementById('mcat-tbl').innerHTML=`<table><thead><tr><th>Category</th><th>Merchants</th><th>Total Inflow</th><th>% of Total</th><th>Total Withdrawal</th><th>Net Retention</th><th>Avg/Merchant</th></tr></thead><tbody>${catData.map((c,i)=>`<tr><td><span class="pill" style="background:${c.color}22;color:${c.color}">${c.cat}</span></td><td class="mono">${c.count}</td><td class="mono cg">${fU(c.vol)}</td><td>${fP(total?c.vol/total*100:0)}</td><td class="mono cr">${fU(c.wd)}</td><td class="mono ${c.vol-c.wd>=0?'cg':'cr'}">${fU(c.vol-c.wd)}</td><td class="mono">${fU(c.avg)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ─── MERCHANT FLOW ────────────────────────────────────────────────────────────
+function renderMerchFlow(){
+  if(!MERCH.length)return;
+  const totalIn=MERCH.reduce((a,m)=>a+m.totalIn,0);const totalOut=MERCH.reduce((a,m)=>a+m.totalOut,0);const net=totalIn-totalOut;
+  const retainPct=totalIn>0?(net/totalIn*100):0;
+  document.getElementById('mflow-ins').innerHTML=`Platform retains <strong>${fP(retainPct)}</strong> of all merchant inflow. Net retention: <strong>${fU(net)}</strong>. High withdrawal merchants may indicate liquidity needs — consider merchant loyalty programs.`;
+  document.getElementById('mflow-metrics').innerHTML=[
+    {l:'Total Inflow',v:fU(totalIn),c:'cg'},{l:'Total Withdrawal',v:fU(totalOut),c:'cr'},
+    {l:'Net Retention',v:fU(net),c:net>=0?'cg':'cr'},{l:'Platform Retention Rate',v:fP(retainPct),c:retainPct>=50?'cg':'cam'},
+    {l:'High WD Merchants',v:fmt(MERCH.filter(m=>m.wdRate>70).length),s:'>70% withdrawal rate',c:'cr'},
+    {l:'Low WD Merchants',v:fmt(MERCH.filter(m=>m.wdRate<30).length),s:'<30% withdrawal rate',c:'cg'},
+  ].map(m=>`<div class="mc"><div class="mcl">${m.l}</div><div class="mcv ${m.c||''}">${m.v}</div>${m.s?`<div class="mcs">${m.s}</div>`:''}</div>`).join('');
+
+  const cats=[...new Set(MERCH.map(m=>m.cat))];
+  const catNet=cats.map((cat,i)=>{const g=MERCH.filter(m=>m.cat===cat);return{cat,net:g.reduce((a,m)=>a+m.netRetain,0),color:CATCLR[i%CATCLR.length]};}).sort((a,b)=>b.net-a.net);
+  nc('ch-mfcat',{type:'bar',data:{labels:catNet.map(c=>c.cat),datasets:[{data:catNet.map(c=>parseFloat(c.net.toFixed(2))),backgroundColor:catNet.map(c=>c.net>=0?'#38d9a9':'#e05a6b'),borderRadius:5}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc(),callback:v=>'$'+fmt(v)},grid:{color:gc()}},y:{ticks:{color:tc(),font:{size:11}},grid:{display:false}}}}});
+
+  const wdBuckets=['0–20%','20–40%','40–60%','60–80%','80–100%'];
+  const wdCounts=[0,20,40,60,80].map((lo,i)=>MERCH.filter(m=>m.wdRate>=lo&&m.wdRate<(lo+20)).length);
+  nc('ch-mfwd',{type:'bar',data:{labels:wdBuckets,datasets:[{data:wdCounts,backgroundColor:['#38d9a9','#38d9a9','#f7a34f','#e05a6b','#e05a6b'],borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc()},grid:{display:false}},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true}}}});
+
+  const sorted=[...MERCH].sort((a,b)=>b.netRetain-a.netRetain);
+  document.getElementById('mflow-tbl').innerHTML=`<table><thead><tr><th>Merchant</th><th>Category</th><th>Total Inflow</th><th>Total Withdrawal</th><th>Net Retention</th><th>WD Rate</th></tr></thead><tbody>${sorted.slice(0,50).map(m=>`<tr><td><strong style="font-size:13px">${m.name||m.id}</strong>${m.memo?`<br><span class="mono" style="font-size:10px;color:var(--mu)">${m.memo}</span>`:''}</td><td><span class="pill pgr">${m.cat}</span></td><td class="mono cg">${fU(m.totalIn)}</td><td class="mono cr">${fU(m.totalOut)}</td><td class="mono ${m.netRetain>=0?'cg':'cr'}">${fU(m.netRetain)}</td><td><div class="sw2"><div class="sb2"><div class="sf2x" style="width:${Math.min(100,m.wdRate).toFixed(0)}%;background:${m.wdRate>70?'#e05a6b':m.wdRate>40?'#f7a34f':'#38d9a9'}"></div></div><span class="mono" style="font-size:11px;width:36px;text-align:right">${m.wdRate.toFixed(0)}%</span></div></td></tr>`).join('')}</tbody></table>`;
+}
+
+// ─── MERCHANT GROWTH ─────────────────────────────────────────────────────────
+function renderMerchGrow(){
+  if(!MERCH.length)return;
+  const hasJ=MERCH.some(m=>m.join);
+  if(!hasJ){document.getElementById('mgrow-ins').innerHTML='No <code style="font-family:var(--mo);color:var(--ac2)">create_date</code> data found.';return;}
+  const bm={};MERCH.filter(m=>m.join?.length>=7).forEach(m=>{const d=m.join.slice(0,7);bm[d]=(bm[d]||0)+1;});
+  const months=Object.keys(bm).sort();const counts=months.map(m=>bm[m]);const cumul=counts.reduce((acc,v,i)=>{acc.push((acc[i-1]||0)+v);return acc;},[]);const avg=counts.reduce((a,b)=>a+b,0)/counts.length;
+  document.getElementById('mgrow-ins').innerHTML=`${months.length} months of merchant data. Avg <strong>${fmt(avg,1)}</strong> new merchants/month. Peak: <strong>${months[counts.indexOf(Math.max(...counts))]}</strong>.`;
+  document.getElementById('mgrow-metrics').innerHTML=[{l:'Months',v:months.length},{l:'Avg new/month',v:fmt(avg,1),c:'cam'},{l:'Best month',v:fmt(Math.max(...counts)),c:'cg'},{l:'Total merchants',v:fmt(MERCH.length)}].map(m=>`<div class="mc"><div class="mcl">${m.l}</div><div class="mcv ${m.c||''}">${m.v}</div></div>`).join('');
+  nc('ch-mgrow',{type:'bar',data:{labels:months,datasets:[{data:counts,backgroundColor:'#f7a34f',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc(),font:{size:9},maxRotation:35},grid:{display:false}},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true}}}});
+  nc('ch-mgcum',{type:'line',data:{labels:months,datasets:[{data:cumul,borderColor:'#f7a34f',backgroundColor:'rgba(247,163,79,.07)',fill:true,tension:.4,pointRadius:0,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tc(),font:{size:9},maxRotation:35},grid:{display:false}},y:{ticks:{color:tc()},grid:{color:gc()},beginAtZero:true}}}});
+}
+
+// ─── MERCHANT TABLE ───────────────────────────────────────────────────────────
+function renderMerchTbl(){
+  if(!MERCH.length)return;
+  const cat=document.getElementById('mt-cat')?.value||'all';const q=(document.getElementById('mt-q')?.value||'').toLowerCase();
+  let F=MERCH.filter(m=>{if(cat!=='all'&&m.cat!==cat)return false;if(q&&!m.name?.toLowerCase().includes(q)&&!m.id?.toLowerCase().includes(q))return false;return true;});
+  document.getElementById('mt-lbl').textContent=`Showing ${Math.min(PAGE,F.length-mpg*PAGE)} of ${fmt(F.length)} merchants`;
+  const pg=F.slice(mpg*PAGE,(mpg+1)*PAGE);
+  document.getElementById('mt-tbl').innerHTML=`<table><thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Inflow USD</th><th>Inflow KHR</th><th>WD USD</th><th>Net (USD eq.)</th><th>WD Rate</th><th>Joined</th></tr></thead><tbody>${pg.map(m=>`<tr><td class="mono" style="font-size:11px;color:var(--mu)">${m.id}</td><td><strong>${m.name||'—'}</strong>${m.memo?`<br><span class="mono" style="font-size:10px;color:var(--mu)">${m.memo}</span>`:''}</td><td><span class="pill pgr">${m.cat}</span></td><td class="mono ca">${fU(m.ausd)}</td><td class="mono cc6">${fK(m.akhr)}</td><td class="mono cr">${fU(m.wusd)}</td><td class="mono ${m.netRetain>=0?'cg':'cr'}">${fU(m.netRetain)}</td><td class="mono" style="font-size:11px">${m.wdRate.toFixed(0)}%</td><td class="mono" style="font-size:11px;color:var(--mu)">${m.join||'—'}</td></tr>`).join('')}</tbody></table>`;
+  const pages=Math.ceil(F.length/PAGE);document.getElementById('mt-pages').innerHTML=Array.from({length:Math.min(pages,10)},(_,i)=>`<button class="btn btng btnsm" style="${i===mpg?'border-color:var(--ac);color:var(--ac)':''}" onclick="mpg=${i};renderMerchTbl()">${i+1}</button>`).join('');
+}
+
+// ─── EXPORTS ─────────────────────────────────────────────────────────────────
+function exportCSV(type){
+  let rows,filename;
+  if(type==='cust-seg'){
+    const[t1,t2,t3]=getTiers();const n=CUST.length;const total=CUST.reduce((a,c)=>a+c.txnVol,0);
+    rows=[['Segment','Users','% Users','Total Volume','% Volume','Avg Volume','Avg Txn']];
+    TNMS.forEach(t=>{const g=CUST.filter(c=>tierOf(c.txnVol)===t);const vol=g.reduce((a,c)=>a+c.txnVol,0);const txn=g.reduce((a,c)=>a+c.txnNum,0);rows.push([t,g.length,(g.length/n*100).toFixed(1)+'%',vol.toFixed(2),(total?vol/total*100:0).toFixed(1)+'%',(g.length?vol/g.length:0).toFixed(2),(g.length?txn/g.length:0).toFixed(1)]);});
+    filename='customer-segments.csv';
+  } else if(type==='dormant'){
+    const d=CUST.filter(c=>c.txnVol===0||String(c.status).toLowerCase().includes('dormant')||String(c.status).toLowerCase().includes('inactive')).sort((a,b)=>b.score-a.score);
+    rows=[['Wallet','Name','KYC','Past Volume','Txn Count','Last Activity','Score']];
+    d.forEach(c=>rows.push([c.wallet||c.id,c.name||'',c.kyc||'',c.txnVol.toFixed(2),c.txnNum,c.last||'',c.score]));
+    filename='dormant-campaign-list.csv';
+  } else if(type==='kyc-upgrade'){
+    const kyc2med=CUST.filter(c=>String(c.kyc)==='2').length?[...CUST.filter(c=>String(c.kyc)==='2').map(c=>c.txnVol)].sort((a,b)=>a-b)[Math.floor(CUST.filter(c=>String(c.kyc)==='2').length/2)]:100; // KYC Partial baseline
+    const cands=CUST.filter(c=>['1','4'].includes(String(c.kyc))&&c.txnVol>=kyc2med).sort((a,b)=>b.txnVol-a.txnVol);
+    rows=[['Wallet','Name','KYC','Txn Volume','Txn Count','Score']];cands.forEach(c=>rows.push([c.wallet||c.id,c.name||'',c.kyc,c.txnVol.toFixed(2),c.txnNum,c.score]));
+    filename='kyc-upgrade-candidates.csv';
+  } else if(type==='cust-filtered'){
+    const seg=document.getElementById('ct-seg')?.value||'all';const kyc=document.getElementById('ct-kyc')?.value||'all';const q=(document.getElementById('ct-q')?.value||'').toLowerCase();
+    let F=CUST.filter(c=>{if(seg!=='all'&&tierOf(c.txnVol)!==seg)return false;if(kyc!=='all'&&String(c.kyc)!==kyc)return false;if(q&&!c.wallet?.toLowerCase().includes(q)&&!c.name?.toLowerCase().includes(q))return false;return true;});
+    rows=[['Wallet','Name','KYC','Txn Volume','Txn Count','Segment','Score','Last Activity']];F.forEach(c=>rows.push([c.wallet||c.id,c.name||'',c.kyc||'',c.txnVol.toFixed(2),c.txnNum,tierOf(c.txnVol),c.score,c.last||'']));
+    filename='customers-filtered.csv';
+  } else if(type==='bal-top'){
+    const sorted=[...BAL].sort((a,b)=>b.total-a.total).slice(0,100);
+    rows=[['ID','Phone','USD Balance','KHR Balance','Total USD equiv.']];sorted.forEach(b=>rows.push([b.id,b.phone||'',b.usd.toFixed(2),Math.round(b.khr),b.total.toFixed(2)]));
+    filename='top-balance-holders.csv';
+  } else if(type==='merch-cat'){
+    const cats=[...new Set(MERCH.map(m=>m.cat))].sort();
+    const total=MERCH.reduce((a,m)=>a+m.totalIn,0);
+    rows=[['Category','Merchants','Total Inflow USD','% of Total','Total WD','Net Retention','Avg/Merchant']];
+    cats.forEach(cat=>{const g=MERCH.filter(m=>m.cat===cat);const vol=g.reduce((a,m)=>a+m.totalIn,0);const wd=g.reduce((a,m)=>a+m.totalOut,0);rows.push([cat,g.length,vol.toFixed(2),(total?vol/total*100:0).toFixed(1)+'%',wd.toFixed(2),(vol-wd).toFixed(2),(g.length?vol/g.length:0).toFixed(2)]);});
+    filename='merchant-categories.csv';
+  } else if(type==='merch-flow'){
+    rows=[['Merchant ID','Name','Category','Total Inflow','Total WD','Net Retention','WD Rate %']];
+    MERCH.sort((a,b)=>b.netRetain-a.netRetain).forEach(m=>rows.push([m.id,m.name||'',m.cat,m.totalIn.toFixed(2),m.totalOut.toFixed(2),m.netRetain.toFixed(2),m.wdRate.toFixed(1)+'%']));
+    filename='merchant-flow-analysis.csv';
+  } else {
+    const cat=document.getElementById('mt-cat')?.value||'all';const q=(document.getElementById('mt-q')?.value||'').toLowerCase();
+    let F=MERCH.filter(m=>{if(cat!=='all'&&m.cat!==cat)return false;if(q&&!m.name?.toLowerCase().includes(q)&&!m.id?.toLowerCase().includes(q))return false;return true;});
+    rows=[['Merchant ID','Name','Memo','Category','Wallet','Inflow USD','Inflow KHR','WD USD','WD KHR','Net USD equiv.','WD Rate %','Join Date']];
+    F.forEach(m=>rows.push([m.id,m.name||'',m.memo||'',m.cat,m.wallet||'',m.ausd.toFixed(2),Math.round(m.akhr),m.wusd.toFixed(2),Math.round(m.wkhr),m.netRetain.toFixed(2),m.wdRate.toFixed(1)+'%',m.join||'']));
+    filename='merchants-all.csv';
+  }
+  const blob=new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();
+  toast('✅ Exported '+filename);
+}
+
+function saveChart(id,name){
+  const canvas=document.getElementById(id);if(!canvas)return;
+  const tmp=document.createElement('canvas');tmp.width=canvas.width;tmp.height=canvas.height;
+  const ctx=tmp.getContext('2d');ctx.fillStyle=dark?'#131929':'#ffffff';ctx.fillRect(0,0,tmp.width,tmp.height);ctx.drawImage(canvas,0,0);
+  const a=document.createElement('a');a.download=(name||id)+'.png';a.href=tmp.toDataURL('image/png');a.click();
+  toast('✅ Saved as '+name+'.png');
+}
+function exportPDF(){toast('📄 Opening print dialog — save as PDF from browser');setTimeout(()=>window.print(),400);}
+</script>
+</body>
+</html>
